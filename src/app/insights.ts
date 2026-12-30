@@ -233,4 +233,3 @@ export function rangeSummary(state: BudgetState, fromMonth: Month, toMonth: Mont
   };
 }
 
-export { nextMonth, prevMonth };

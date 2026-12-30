@@ -24,7 +24,7 @@ export interface BudgetView {
   effective: BudgetState;
 }
 
-export function mergeBudgets(
+function mergeBudgets(
   baseline: MonthlyBudget[],
   reallocations: BudgetReallocation[],
 ): MonthlyBudget[] {

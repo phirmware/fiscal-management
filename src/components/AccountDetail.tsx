@@ -308,7 +308,7 @@ export function AccountDetail({
  * What the check-in you're typing says about your logging. Positive gaps on
  * savings/investments are often interest or growth rather than a mistake.
  */
-export function GapNote({ expected, actual, liability }: { expected: number; actual: number; liability: boolean }) {
+function GapNote({ expected, actual, liability }: { expected: number; actual: number; liability: boolean }) {
   const gap = roundMoney(actual - expected);
   if (gap === 0) {
     return <p className="text-[12px] font-medium text-status-ok">Matches your logged entries exactly.</p>;

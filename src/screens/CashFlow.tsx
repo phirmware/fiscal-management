@@ -76,7 +76,7 @@ export function CashFlowScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="card-hero holo-panel p-6 rise" style={rise(0)}>
+      <section className="card-hero p-6 rise" style={rise(0)}>
         <div className="section-row">
           <span className="section-eyebrow">Left over · {range} months</span>
           <div className="flex gap-1 p-1 rounded-xl bg-surface-sunken border border-surface-border/60">
@@ -120,7 +120,7 @@ export function CashFlowScreen() {
       <section className="dashboard-band rise" style={rise(1)}>
         <div className="mb-4">
           <h2 className="section-title">Money in vs out</h2>
-          <p className="text-[12px] text-ink-muted mt-0.5">
+          <p className="section-sub">
             Income above the line, spending below. Transfers between your accounts aren't counted. Tap to inspect.
           </p>
         </div>

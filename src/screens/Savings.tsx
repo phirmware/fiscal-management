@@ -51,7 +51,7 @@ export function SavingsScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="card-hero holo-panel p-6 rise" style={{ "--rise-i": 0 } as React.CSSProperties}>
+      <section className="card-hero p-6 rise" style={{ "--rise-i": 0 } as React.CSSProperties}>
         <span className="section-eyebrow">Cumulative savings</span>
         <div className="mt-2">
           <h2 className="text-display-xl text-balance-gradient stat-num">
@@ -139,7 +139,7 @@ export function SavingsScreen() {
         <div className="section-row mb-4">
           <div>
             <h2 className="section-title">Trend</h2>
-            <p className="text-[12px] text-ink-muted mt-0.5">
+            <p className="section-sub">
               {monthLabel(trendFrom)} – {monthLabel(month)}
             </p>
           </div>

@@ -43,7 +43,7 @@ export function showToast(
   emit();
 }
 
-export function dismissToast(id: number): void {
+function dismissToast(id: number): void {
   items = items.filter((t) => t.id !== id);
   emit();
 }

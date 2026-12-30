@@ -72,7 +72,7 @@ const WealthIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
-const ITEMS: NavItem[] = [
+const NAV_ITEMS: NavItem[] = [
   { id: "home", label: "Home", Icon: HomeIcon },
   { id: "budget", label: "Budget", Icon: BudgetIcon },
   { id: "transactions", label: "Activity", Icon: ActivityIcon },
@@ -87,7 +87,7 @@ export function BottomNav() {
   return (
     <div
       className="fixed bottom-0 left-1/2 z-30 -translate-x-1/2 w-full max-w-phone
-        thumb-rise pt-2 px-3 print:hidden"
+        thumb-rise pt-2 px-3 print:hidden lg:hidden"
     >
       <nav
         className="card-glass nav-dock px-2 py-2"
@@ -95,7 +95,7 @@ export function BottomNav() {
         aria-label="Primary"
       >
         <ul role="list" className="grid grid-cols-5">
-          {ITEMS.map((item) => {
+          {NAV_ITEMS.map((item) => {
             const active = item.id === screen;
             return (
               <li key={item.id} className="flex">
@@ -147,5 +147,36 @@ export function BottomNav() {
         </ul>
       </nav>
     </div>
+  );
+}
+
+/** Desktop navigation — the same destinations as the bottom bar, in a sidebar. */
+export function SideNav() {
+  const screen = useAppStore((s) => s.selectedScreen);
+  const setSelectedScreen = useAppStore((s) => s.setSelectedScreen);
+
+  return (
+    <nav aria-label="Primary">
+      <ul role="list" className="flex flex-col gap-1">
+        {NAV_ITEMS.map((item) => {
+          const active = item.id === screen;
+          return (
+            <li key={item.id}>
+              <button
+                type="button"
+                onClick={() => setSelectedScreen(item.id)}
+                aria-current={active ? "page" : undefined}
+                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm/6 font-medium focus-ring ${
+                  active ? "bg-ink/[0.06] text-ink" : "text-ink-soft hover:bg-ink/[0.04] hover:text-ink"
+                }`}
+              >
+                <item.Icon className={`size-5 shrink-0 ${active ? "text-accent" : "text-ink-muted"}`} />
+                {item.label}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }

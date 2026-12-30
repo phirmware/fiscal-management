@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 
 export interface Pt {
@@ -86,4 +86,28 @@ export function useScrub(count: number, width: number, indexAt: (x: number) => n
       },
     },
   };
+}
+
+/**
+ * Sizes an SVG chart to its rendered width so text and strokes stay at their
+ * true pixel size instead of scaling with the container. Height follows the
+ * width, clamped so charts never get squat on phones or huge on desktop.
+ */
+export function useChartSize({ aspect = 0.5, minHeight = 190, maxHeight = 280 } = {}) {
+  const [el, setEl] = useState<SVGSVGElement | null>(null);
+  const [width, setWidth] = useState(480);
+  useLayoutEffect(() => {
+    if (!el) return;
+    const update = () => {
+      const w = Math.round(el.getBoundingClientRect().width);
+      if (w > 0) setWidth(w);
+    };
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [el]);
+  const height = Math.round(Math.min(maxHeight, Math.max(minHeight, width * aspect)));
+  return { ref: setEl, width, height };
 }

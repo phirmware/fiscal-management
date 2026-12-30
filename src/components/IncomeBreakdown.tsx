@@ -26,8 +26,7 @@ export function IncomeBreakdown({ breakdown, incomeSet, onSetIncome }: IncomeBre
         : "Money with no job yet — consider assigning it.";
 
   return (
-    <section className="card-hero holo-panel p-6">
-      <div className="absolute inset-x-6 top-0 h-1 ledger-strip opacity-70" aria-hidden="true" />
+    <section className="card-hero p-6">
       <div className="relative">
         <div className="flex items-center justify-between gap-3">
           <span className="section-eyebrow">Net income</span>

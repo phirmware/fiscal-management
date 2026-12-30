@@ -164,7 +164,7 @@ export interface BudgetMove {
 }
 
 /** Each move is −amount on its source and +amount on its target, in the month it's dated. */
-export function moveReallocations(moves: BudgetMove[]): BudgetReallocation[] {
+function moveReallocations(moves: BudgetMove[]): BudgetReallocation[] {
   const out: BudgetReallocation[] = [];
   for (const m of moves) {
     if (!(m.amount > 0) || m.fromCategoryId === m.toCategoryId) continue;

@@ -108,7 +108,7 @@ function TopSpendingSection({ rows }: { rows: CategoryRow[] }) {
       <div className="section-row mb-4">
         <div>
           <h2 className="section-title">Biggest spends</h2>
-          <p className="text-[12px] text-ink-muted mt-0.5">
+          <p className="section-sub">
             Where the money actually went this month.
           </p>
         </div>
@@ -230,94 +230,98 @@ export function HomeScreen() {
         />
       </div>
 
-      <div className="rise" style={rise()}>
-        <WealthGlance />
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        <section className="dashboard-band rise" style={rise()}>
+          <div className="section-row mb-4">
+            <div>
+              <h2 className="section-title">Money split</h2>
+              <p className="section-sub">
+                How your spending compares to the 50 / 30 / 20 benchmark.
+              </p>
+            </div>
+          </div>
+          {monthSummary.income > 0 ? (
+            <div className="space-y-4">
+              <GroupComparisonRow
+                label="Needs"
+                actual={totals.needs}
+                benchmark={benchmark.needs}
+                groupVar="--c-group-needs"
+              />
+              <GroupComparisonRow
+                label="Wants"
+                actual={totals.wants}
+                benchmark={benchmark.wants}
+                groupVar="--c-group-wants"
+              />
+              <GroupComparisonRow
+                label="Savings"
+                actual={totals.savings}
+                benchmark={benchmark.savings}
+                groupVar="--c-group-savings"
+              />
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-sunken/60 px-4 py-3.5">
+              <p className="text-[12px] text-ink-soft leading-snug">
+                Set this month's income to unlock the benchmark comparison.
+              </p>
+              <button
+                type="button"
+                className="btn-secondary btn-sm shrink-0"
+                onClick={() => {
+                  setDraftIncome("");
+                  setIncomeOpen(true);
+                }}
+              >
+                Set income
+              </button>
+            </div>
+          )}
+        </section>
+
+        <div className="rise" style={rise()}>
+          <TopSpendingSection rows={rows} />
+        </div>
       </div>
 
-      <section className="dashboard-band rise" style={rise()}>
-        <div className="section-row mb-4">
-          <div>
-            <h2 className="section-title">Money split</h2>
-            <p className="text-[12px] text-ink-muted mt-0.5">
-              How your spending compares to the 50 / 30 / 20 benchmark.
-            </p>
-          </div>
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-stretch">
+        <div className="rise flex flex-col [&>*]:flex-1" style={rise()}>
+          <WealthGlance />
         </div>
-        {monthSummary.income > 0 ? (
-          <div className="space-y-4">
-            <GroupComparisonRow
-              label="Needs"
-              actual={totals.needs}
-              benchmark={benchmark.needs}
-              groupVar="--c-group-needs"
-            />
-            <GroupComparisonRow
-              label="Wants"
-              actual={totals.wants}
-              benchmark={benchmark.wants}
-              groupVar="--c-group-wants"
-            />
-            <GroupComparisonRow
-              label="Savings"
-              actual={totals.savings}
-              benchmark={benchmark.savings}
-              groupVar="--c-group-savings"
-            />
-          </div>
-        ) : (
-          <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-sunken/60 px-4 py-3.5">
-            <p className="text-[12px] text-ink-soft leading-snug">
-              Set this month's income to unlock the benchmark comparison.
-            </p>
-            <button
-              type="button"
-              className="btn-secondary btn-sm shrink-0"
-              onClick={() => {
-                setDraftIncome("");
-                setIncomeOpen(true);
-              }}
-            >
-              Set income
-            </button>
-          </div>
-        )}
-      </section>
 
-      <div className="rise" style={rise()}>
-        <TopSpendingSection rows={rows} />
+        <section className="dashboard-band rise" style={rise()}>
+          <div className="section-row mb-4">
+            <div>
+              <h2 className="section-title">Savings</h2>
+              <p className="section-sub">
+                Across all Savings categories.
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <div className="section-eyebrow text-ink-muted">This month</div>
+              <AnimatedGBP
+                value={savedThisMonth}
+                className="block text-display-md text-ink stat-num mt-2"
+              />
+            </div>
+            <div className="text-right">
+              <div className="section-eyebrow text-ink-muted">Cumulative</div>
+              <AnimatedGBP
+                value={savedCumulative}
+                className="block text-display-md text-ink stat-num mt-2"
+              />
+            </div>
+          </div>
+          {!hasSavingsCategories && (
+            <p className="text-[12px] text-ink-muted mt-4 leading-snug">
+              No Savings categories yet. Add one from Budget → + Category and tag it Savings.
+            </p>
+          )}
+        </section>
       </div>
-
-      <section className="dashboard-band rise" style={rise()}>
-        <div className="section-row mb-4">
-          <div>
-            <h2 className="section-title">Savings</h2>
-            <p className="text-[12px] text-ink-muted mt-0.5">
-              Across all Savings categories.
-            </p>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <div className="section-eyebrow text-ink-muted">This month</div>
-            <AnimatedGBP
-              value={savedThisMonth}
-              className="block text-display-md text-ink stat-num mt-2"
-            />
-          </div>
-          <div className="text-right">
-            <div className="section-eyebrow text-ink-muted">Cumulative</div>
-            <AnimatedGBP
-              value={savedCumulative}
-              className="block text-display-md text-ink stat-num mt-2"
-            />
-          </div>
-        </div>
-        {!hasSavingsCategories && (
-          <p className="text-[12px] text-ink-muted mt-4 leading-snug">
-            No Savings categories yet. Add one from Budget → + Category and tag it Savings.
-          </p>
-        )}
-      </section>
 
       {linked.length > 0 ? (
         <Modal
@@ -453,7 +457,6 @@ function LeftToSpendCard({
 
   return (
     <section className="dashboard-band">
-      <div className="absolute inset-x-5 top-0 h-1 ledger-strip opacity-60" aria-hidden="true" />
       <div className="flex items-baseline justify-between gap-3">
         <div className="min-w-0">
           <div className="section-eyebrow">Left to spend this month</div>

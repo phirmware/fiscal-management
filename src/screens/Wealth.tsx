@@ -16,6 +16,7 @@ import {
   monthEnd,
   netWorthSeries,
   projectPayoff,
+  wealthGrowth,
 } from "../app/wealth.js";
 import { formatGBP, formatGBPShort, roundMoney } from "../app/utils/money.js";
 import { addMonths, friendlyDayLabel, monthLabel, todayIso } from "../app/utils/month.js";
@@ -27,6 +28,8 @@ import { FlagList, MetricList, ScoreRing, scoreLabel } from "../components/Healt
 import { NetWorthChart } from "../components/NetWorthChart.js";
 import { Sparkline } from "../components/Sparkline.js";
 import { UpdateBalances } from "../components/UpdateBalances.js";
+import { WealthGrowthPanel } from "../components/WealthGrowthPanel.js";
+import type { GrowthWindow } from "../components/WealthGrowthPanel.js";
 
 type Tab = "overview" | "accounts" | "health";
 const TABS: { id: Tab; label: string }[] = [
@@ -53,6 +56,7 @@ export function WealthScreen() {
   const [editing, setEditing] = useState<WealthAccount | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [growthWindow, setGrowthWindow] = useState<GrowthWindow>(12);
 
   // The current month is "as of today" — future-dated entries don't count yet.
   const asOf = monthEnd(month) < today ? monthEnd(month) : today;
@@ -81,6 +85,17 @@ export function WealthScreen() {
     [wealth, month, txns, today],
   );
 
+  const growth = useMemo(
+    () =>
+      wealthGrowth(wealth, {
+        toMonth: month,
+        today,
+        windowMonths: growthWindow === 0 ? null : growthWindow,
+        transactions: txns,
+      }),
+    [wealth, month, today, growthWindow, txns],
+  );
+
   const now = report.current;
   const prev = spark.length >= 2 ? spark[spark.length - 2]! : null;
   const monthDelta = prev ? roundMoney(now.netWorth - prev.netWorth) : null;
@@ -101,8 +116,7 @@ export function WealthScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="card-hero holo-panel p-6 rise" style={rise(0)}>
-        <div className="absolute inset-x-6 top-0 h-1 ledger-strip opacity-70" aria-hidden="true" />
+      <section className="card-hero p-6 rise" style={rise(0)}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="section-eyebrow">Net worth</p>
@@ -190,10 +204,10 @@ export function WealthScreen() {
           )}
 
           <section className="dashboard-band rise" style={rise(3)}>
-            <div className="section-row mb-4">
-              <div>
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
                 <h2 className="section-title">Net worth trend</h2>
-                <p className="text-[12px] text-ink-muted mt-0.5">Month-end balances. Tap a bar to inspect.</p>
+                <p className="section-sub">Month-end balances. Tap a bar to inspect.</p>
               </div>
               <div className="flex gap-1 p-1 rounded-xl bg-surface-sunken border border-surface-border/60 shrink-0">
                 {([6, 12, 24, 0] as const).map((n) => (
@@ -219,7 +233,7 @@ export function WealthScreen() {
               <div className="section-row mb-4">
                 <div>
                   <h2 className="section-title">Where your money sits</h2>
-                  <p className="text-[12px] text-ink-muted mt-0.5">Assets by type.</p>
+                  <p className="section-sub">Assets by type.</p>
                 </div>
               </div>
               <AllocationDonut byClass={now.byClass} />
@@ -233,6 +247,9 @@ export function WealthScreen() {
 
       {tab === "accounts" && (
         <>
+          <div className="rise" style={rise(2)}>
+            <WealthGrowthPanel growth={growth} window={growthWindow} onWindowChange={setGrowthWindow} />
+          </div>
           <AccountGroups views={views} onOpen={setDetailId} />
           <DebtPlan views={views} />
         </>
@@ -277,7 +294,7 @@ export function WealthScreen() {
           <section className="dashboard-band rise" style={rise(4)}>
             <div className="mb-4">
               <h2 className="section-title">Health check</h2>
-              <p className="text-[12px] text-ink-muted mt-0.5">
+              <p className="section-sub">
                 The numbers that say whether you're on track. Rules of thumb, not advice.
               </p>
             </div>
@@ -372,7 +389,7 @@ function QuickStats({ report }: { report: ReturnType<typeof healthReport> }) {
     na: "text-ink-muted",
   };
   return (
-    <section className="grid grid-cols-2 gap-3 rise" style={rise(5)}>
+    <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 rise" style={rise(5)}>
       {pick.map((m) => (
         <div key={m.id} className="card p-4">
           <p className="truncate text-[12px] font-semibold text-ink-muted">{m.label}</p>
@@ -512,7 +529,7 @@ function DebtPlan({ views }: { views: AccountView[] }) {
     <section className="dashboard-band rise" style={rise(9)}>
       <div className="mb-4">
         <h2 className="section-title">Debt payoff plan</h2>
-        <p className="text-[12px] text-ink-muted mt-0.5">
+        <p className="section-sub">
           Highest interest first — the order that costs you least.
         </p>
       </div>
@@ -566,8 +583,7 @@ function EmptyWealth({ onAdd }: { onAdd: () => void }) {
   ];
   return (
     <div className="flex flex-col gap-6">
-      <section className="card-hero holo-panel p-6 rise" style={rise(0)}>
-        <div className="absolute inset-x-6 top-0 h-1 ledger-strip opacity-70" aria-hidden="true" />
+      <section className="card-hero p-6 rise" style={rise(0)}>
         <p className="section-eyebrow">Net worth</p>
         <h2 className="mt-2 text-display-md text-ink text-balance">See your whole financial picture</h2>
         <p className="mt-2 text-[13px] text-ink-soft leading-snug text-pretty">

@@ -1,10 +1,8 @@
 import type { CashFlowMonth } from "../app/wealth.js";
 import { formatGBP, formatGBPShort } from "../app/utils/money.js";
 import { monthLabel, shortMonthLabel } from "../app/utils/month.js";
-import { bandLayout, catmullRomPath, niceTicks, useScrub } from "./chartUtils.js";
+import { bandLayout, catmullRomPath, niceTicks, useScrub, useChartSize } from "./chartUtils.js";
 
-const WIDTH = 480;
-const HEIGHT = 240;
 const PAD_X = 8;
 const PAD_TOP = 14;
 const PAD_BOTTOM = 26;
@@ -15,6 +13,7 @@ const GRID = "rgb(var(--c-surface-border))";
  * hang below it, and the dotted line tracks what was left over each month.
  */
 export function CashFlowChart({ points }: { points: CashFlowMonth[] }) {
+  const { ref: svgRef, width: WIDTH, height: HEIGHT } = useChartSize();
   const layout = bandLayout(points.length, PAD_X, WIDTH);
   const { active, handlers } = useScrub(points.length, WIDTH, layout.indexAt);
   if (points.length === 0) return null;
@@ -27,7 +26,7 @@ export function CashFlowChart({ points }: { points: CashFlowMonth[] }) {
   const innerH = HEIGHT - PAD_TOP - PAD_BOTTOM;
   const yFor = (v: number) => PAD_TOP + innerH * (1 - (v - lo) / (hi - lo || 1));
   const zeroY = yFor(0);
-  const barW = Math.max(4, Math.min(20, layout.step * 0.56));
+  const barW = Math.max(4, Math.min(32, layout.step * 0.56));
   const showEvery = Math.max(1, Math.ceil(points.length / 6));
   const netLine = catmullRomPath(
     points.flatMap((p, i) => (p.hasData ? [{ x: layout.xFor(i), y: yFor(p.net) }] : [])),
@@ -76,6 +75,7 @@ export function CashFlowChart({ points }: { points: CashFlowMonth[] }) {
       </div>
 
       <svg
+        ref={svgRef}
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         className="mt-3 w-full h-auto touch-pan-y select-none cursor-crosshair"
         role="img"
@@ -185,7 +185,7 @@ export function CashFlowChart({ points }: { points: CashFlowMonth[] }) {
         )}
 
         {points.map((p, i) =>
-          i % showEvery === 0 || i === points.length - 1 ? (
+          (i % showEvery === 0 && points.length - 1 - i >= showEvery) || i === points.length - 1 ? (
             <text
               key={p.month}
               x={layout.xFor(i)}

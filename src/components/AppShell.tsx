@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useAppStore } from "../app/store.js";
-import { BottomNav } from "./BottomNav.js";
+import type { Screen } from "../app/store.js";
+import { BottomNav, SideNav } from "./BottomNav.js";
 import { MonthSwitcher } from "./MonthSwitcher.js";
 
 function SettingsIcon({ className }: { className?: string }) {
@@ -18,14 +19,44 @@ function SettingsIcon({ className }: { className?: string }) {
   );
 }
 
+const SCREEN_TITLES: Record<Screen, string> = {
+  home: "Home",
+  budget: "Budget",
+  transactions: "Activity",
+  wealth: "Wealth",
+  insights: "Insights",
+  settings: "Settings",
+};
+
 export function AppShell({ children }: { children: ReactNode }) {
   const screen = useAppStore((s) => s.selectedScreen);
   const setSelectedScreen = useAppStore((s) => s.setSelectedScreen);
   const onSettings = screen === "settings";
   return (
-    <div className="isolate min-h-full flex flex-col relative">
+    <div className="isolate relative flex min-h-full flex-col antialiased lg:pl-64">
+      <aside className="app-sidebar fixed inset-y-0 left-0 z-20 flex w-64 flex-col gap-8 px-4 py-6 max-lg:hidden print:hidden">
+        <div className="flex items-center gap-2.5 px-3">
+          <img src="/icon.svg" alt="" className="size-7 shrink-0 rounded-lg" />
+          <span className="text-[15px] font-semibold tracking-tight text-ink">Budget</span>
+        </div>
+        <SideNav />
+        <div className="mt-auto">
+          <button
+            type="button"
+            onClick={() => setSelectedScreen("settings")}
+            aria-current={onSettings ? "page" : undefined}
+            className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm/6 font-medium focus-ring ${
+              onSettings ? "bg-ink/[0.06] text-ink" : "text-ink-soft hover:bg-ink/[0.04] hover:text-ink"
+            }`}
+          >
+            <SettingsIcon className={`size-5 shrink-0 ${onSettings ? "text-accent" : "text-ink-muted"}`} />
+            Settings
+          </button>
+        </div>
+      </aside>
+
       {/*
-        Header spans the full viewport so the blurred background extends edge-to-edge
+        Header spans the full content width so the blurred background extends edge-to-edge
         on wide screens; its content is the one that's centered + capped.
       */}
       <header
@@ -33,14 +64,17 @@ export function AppShell({ children }: { children: ReactNode }) {
           after:content-[''] after:absolute after:inset-x-0 after:bottom-0
           after:h-px after:bg-surface-border/60"
       >
-        <div className="max-w-phone mx-auto px-4 pt-3 pb-3.5 flex items-center gap-2">
-          <div className="flex-1 min-w-0">
+        <div className="mx-auto flex max-w-phone items-center gap-2 px-4 pb-3.5 pt-3 lg:max-w-content lg:gap-6 lg:px-8 lg:py-4">
+          <h1 className="min-w-0 flex-1 truncate text-2xl font-semibold tracking-tight text-ink max-lg:hidden">
+            {SCREEN_TITLES[screen]}
+          </h1>
+          <div className="min-w-0 flex-1 lg:w-80 lg:flex-none">
             <MonthSwitcher />
           </div>
           <button
             type="button"
             onClick={() => setSelectedScreen(onSettings ? "home" : "settings")}
-            className={`btn-icon !min-h-[52px] !min-w-[52px] rounded-[18px] border transition
+            className={`btn-icon !min-h-[52px] !min-w-[52px] rounded-[18px] border transition lg:hidden
               ${onSettings ? "bg-accent/15 text-accent border-accent/25" : "bg-surface-card/60 border-surface-border/70 text-ink-soft"}`}
             style={{ boxShadow: "var(--shadow-card)" }}
             aria-label={onSettings ? "Close settings" : "Settings"}
@@ -50,8 +84,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
       </header>
-      <div className="w-full max-w-phone mx-auto flex-1 flex flex-col">
-        <main className="flex-1 px-4 pt-6 pb-32 overflow-y-auto">{children}</main>
+      <div className="mx-auto flex w-full max-w-phone flex-1 flex-col lg:max-w-content">
+        <main className="flex-1 overflow-y-auto px-4 pb-32 pt-6 lg:px-8 lg:pb-16 lg:pt-8">{children}</main>
       </div>
       <BottomNav />
     </div>

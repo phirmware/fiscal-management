@@ -60,8 +60,7 @@ export function BudgetScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="card-hero holo-panel p-6 rise" style={{ "--rise-i": 0 } as React.CSSProperties}>
-        <div className="absolute inset-x-6 top-0 h-1 ledger-strip opacity-70" aria-hidden="true" />
+      <section className="card-hero p-6 rise" style={{ "--rise-i": 0 } as React.CSSProperties}>
         <div className="relative">
           <div className="section-row">
             <span className="section-eyebrow">Unallocated this month</span>

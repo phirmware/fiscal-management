@@ -200,7 +200,7 @@ export function TransactionsScreen() {
   return (
     <div className="flex flex-col gap-6">
       <section
-        className="card-hero holo-panel p-6 rise"
+        className="card-hero p-6 rise"
         style={{ "--rise-i": 0 } as React.CSSProperties}
       >
         <div className="section-row">
@@ -411,10 +411,10 @@ export function TransactionsScreen() {
                 style={{ "--rise-i": Math.min(gi + 3, 8) } as React.CSSProperties}
               >
                 <div
-                  className="sticky top-0 z-[1] -mx-4 px-4 py-2
+                  className="sticky top-0 z-[1] -mx-4 px-4 py-2 lg:-mx-8 lg:px-8
                     bg-surface/85 backdrop-blur-md
                     flex items-baseline justify-between gap-3
-                    after:content-[''] after:absolute after:inset-x-4 after:bottom-0
+                    after:content-[''] after:absolute after:inset-x-4 after:bottom-0 lg:after:inset-x-8
                     after:h-px after:bg-surface-border/50"
                 >
                   <span className="text-[12px] font-semibold text-ink-soft">{group.label}</span>

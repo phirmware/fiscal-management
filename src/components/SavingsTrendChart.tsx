@@ -1,15 +1,13 @@
 import type { SavingsTrendPoint } from "../app/insights.js";
 import { formatGBPCompact } from "../app/utils/money.js";
 import { shortMonthLabel } from "../app/utils/month.js";
-import { catmullRomPath } from "./chartUtils.js";
+import { catmullRomPath, useChartSize } from "./chartUtils.js";
 import type { Pt } from "./chartUtils.js";
 
 interface Props {
   points: SavingsTrendPoint[];
 }
 
-const WIDTH = 480;
-const HEIGHT = 220;
 const PAD_X = 12;
 const PAD_TOP = 26;
 const PAD_BOTTOM = 40;
@@ -20,6 +18,7 @@ const NEG_BAR_COLOR = "rgb(var(--c-status-over))";
 const GRID_COLOR = "rgb(var(--c-surface-border))";
 
 export function SavingsTrendChart({ points }: Props) {
+  const { ref: svgRef, width: WIDTH, height: HEIGHT } = useChartSize();
   if (points.length === 0) {
     return <p className="text-xs text-ink-muted">No months in range.</p>;
   }
@@ -58,6 +57,7 @@ export function SavingsTrendChart({ points }: Props) {
 
   return (
     <svg
+      ref={svgRef}
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
       className="w-full h-auto"
       role="img"

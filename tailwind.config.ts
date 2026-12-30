@@ -1,3 +1,4 @@
+import containerQueries from "@tailwindcss/container-queries";
 import type { Config } from "tailwindcss";
 
 const withVar = (name: string) => `rgb(var(${name}) / <alpha-value>)`;
@@ -71,6 +72,7 @@ export default {
       },
       maxWidth: {
         phone: "30rem",
+        content: "56rem",
       },
       borderRadius: {
         "2xl": "1rem",
@@ -82,5 +84,5 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [containerQueries],
 } satisfies Config;

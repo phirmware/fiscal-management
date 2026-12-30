@@ -174,7 +174,7 @@ export function cumulativeSavings(
  * Excludes Savings categories: a "deposit" or "withdrawal" against a savings pot
  * isn't day-to-day spend, so it shouldn't reduce the "left to spend" figure.
  */
-export function spendingSpent(state: BudgetState, monthSummary: MonthSummary): number {
+function spendingSpent(state: BudgetState, monthSummary: MonthSummary): number {
   const savingsIds = savingsCategoryIds(state);
   let total = 0;
   for (const r of monthSummary.categories) {

@@ -112,7 +112,7 @@ export function ReportsScreen() {
   return (
     <div className="flex flex-col gap-6">
       <section
-        className="card-hero holo-panel p-6 print:hidden rise"
+        className="card-hero p-6 print:hidden rise"
         style={{ "--rise-i": 0 } as React.CSSProperties}
       >
         <span className="section-eyebrow">Range</span>

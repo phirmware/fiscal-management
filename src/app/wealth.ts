@@ -68,7 +68,7 @@ export const ASSET_CLASS_META: Record<AssetClass, { label: string; colourVar: st
 };
 export const ASSET_CLASSES: AssetClass[] = ["cash", "invest", "pension", "property", "other"];
 
-export function isLiability(account: Pick<WealthAccount, "kind">): boolean {
+function isLiability(account: Pick<WealthAccount, "kind">): boolean {
   return KIND_META[account.kind].liability;
 }
 
@@ -86,7 +86,7 @@ export function monthEnd(month: Month): IsoDate {
   return `${month}-${String(last).padStart(2, "0")}`;
 }
 
-export function daysBetween(fromIso: IsoDate, toIso: IsoDate): number {
+function daysBetween(fromIso: IsoDate, toIso: IsoDate): number {
   const a = parseIsoDateLocal(fromIso);
   const b = parseIsoDateLocal(toIso);
   if (!a || !b) return 0;
@@ -101,7 +101,7 @@ export function daysBetween(fromIso: IsoDate, toIso: IsoDate): number {
 // estimate, so a forgotten entry can never compound into later months.
 
 /** Snapshots per account, oldest first. Built once per render pass. */
-export function indexSnapshots(snapshots: BalanceSnapshot[]): Map<string, BalanceSnapshot[]> {
+function indexSnapshots(snapshots: BalanceSnapshot[]): Map<string, BalanceSnapshot[]> {
   const map = new Map<string, BalanceSnapshot[]>();
   for (const s of snapshots) {
     const list = map.get(s.accountId);
@@ -113,7 +113,7 @@ export function indexSnapshots(snapshots: BalanceSnapshot[]): Map<string, Balanc
 }
 
 /** Most recent snapshot on or before `date`, or null if the account had no balance yet. */
-export function snapshotAt(history: BalanceSnapshot[] | undefined, date: IsoDate): BalanceSnapshot | null {
+function snapshotAt(history: BalanceSnapshot[] | undefined, date: IsoDate): BalanceSnapshot | null {
   if (!history) return null;
   let found: BalanceSnapshot | null = null;
   for (const s of history) {
@@ -285,6 +285,167 @@ export function firstSnapshotDate(wealth: WealthState): IsoDate | null {
   let first: IsoDate | null = null;
   for (const s of wealth.snapshots) if (!first || s.date < first) first = s.date;
   return first;
+}
+
+// ─── Growth rate + projection ───────────────────────────────────────────────
+
+export interface GrowthMonth {
+  month: Month;
+  netWorth: number;
+  /** Like-for-like change vs the previous month-end; null for the first month. */
+  change: number | null;
+  /** `change` as a fraction of the previous month's like-for-like net worth. */
+  pct: number | null;
+}
+
+export interface GrowthProjection {
+  years: number;
+  month: Month;
+  value: number;
+}
+
+export interface WealthGrowth {
+  /** Oldest first. The first entry is the baseline the first change is measured against. */
+  months: GrowthMonth[];
+  /** Number of month-on-month intervals measured. */
+  intervals: number;
+  /** Net worth at the end of the window — the starting point for projections. */
+  current: number;
+  /** Sum of the like-for-like monthly changes. */
+  totalChange: number;
+  /** Chain-linked growth across the window (0.1 = +10%); null when it can't be measured as a rate. */
+  totalPct: number | null;
+  /** Average compound monthly rate; null when it can't be measured as a rate. */
+  monthlyPct: number | null;
+  annualPct: number | null;
+  /** Average like-for-like £ change per month. */
+  avgMonthlyChange: number;
+  /** "rate" compounds `monthlyPct`; "amount" adds `avgMonthlyChange` (used when net worth is ≤ 0). */
+  method: "rate" | "amount";
+  /** True when the in-progress month was left out because no balance has been updated in it yet. */
+  excludesCurrentMonth: boolean;
+  projections: GrowthProjection[];
+}
+
+/**
+ * How fast net worth is growing, and where it lands if that pace holds.
+ *
+ * Each month's change only counts accounts that had a balance at both
+ * month-ends, so adding an existing account to the tracker is never mistaken
+ * for growth. Monthly rates are chain-linked into one compound rate. Growth
+ * includes money paid in, not just investment returns.
+ *
+ * The in-progress month is only included once a balance has been updated in
+ * it — otherwise carried-forward balances would read as a flat month.
+ */
+export function wealthGrowth(
+  wealth: WealthState,
+  opts: {
+    toMonth: Month;
+    today: IsoDate;
+    /** Intervals to measure; null for everything since the first check-in. */
+    windowMonths: number | null;
+    transactions?: Transaction[];
+    horizons?: number[];
+  },
+): WealthGrowth | null {
+  const { today, windowMonths, transactions = [], horizons = [1, 3, 5, 10] } = opts;
+  const first = firstSnapshotDate(wealth);
+  if (!first) return null;
+
+  let toMonth = opts.toMonth;
+  let excludesCurrentMonth = false;
+  const todayMonth = today.slice(0, 7);
+  if (toMonth >= todayMonth) {
+    toMonth = todayMonth;
+    const updatedThisMonth = wealth.snapshots.some((s) => s.date.startsWith(todayMonth) && s.date <= today);
+    if (!updatedThisMonth) {
+      toMonth = addMonths(todayMonth, -1);
+      excludesCurrentMonth = true;
+    }
+  }
+
+  const firstMonth = first.slice(0, 7);
+  if (toMonth < firstMonth) return null;
+  let fromMonth = windowMonths === null ? firstMonth : addMonths(toMonth, -windowMonths);
+  if (fromMonth < firstMonth) fromMonth = firstMonth;
+
+  const ledger = buildLedger(wealth, transactions);
+  const signedBalances = (month: Month): Map<string, number> => {
+    const end = monthEnd(month);
+    const at = today < end ? today : end;
+    const out = new Map<string, number>();
+    for (const acc of wealth.accounts) {
+      const b = balanceOn(ledger, acc.id, at);
+      if (b) out.set(acc.id, KIND_META[acc.kind].liability ? -b.balance : b.balance);
+    }
+    return out;
+  };
+  const sum = (m: Map<string, number>) => roundMoney([...m.values()].reduce((s, v) => s + v, 0));
+
+  const months: GrowthMonth[] = [];
+  let prev: Map<string, number> | null = null;
+  let totalChange = 0;
+  let chain = 1;
+  let rateOk = true;
+  for (const month of monthsBetween(fromMonth, toMonth)) {
+    const cur = signedBalances(month);
+    if (cur.size === 0) continue;
+    let change: number | null = null;
+    let pct: number | null = null;
+    if (prev) {
+      let base = 0;
+      let delta = 0;
+      for (const [id, value] of cur) {
+        const before = prev.get(id);
+        if (before === undefined) continue;
+        base += before;
+        delta += value - before;
+      }
+      change = roundMoney(delta);
+      pct = base > 0 ? delta / base : null;
+      totalChange += change;
+      if (pct === null || 1 + pct <= 0) rateOk = false;
+      else chain *= 1 + pct;
+    }
+    months.push({ month, netWorth: sum(cur), change, pct });
+    prev = cur;
+  }
+
+  const intervals = months.length - 1;
+  if (intervals < 1) return null;
+
+  const current = months[months.length - 1]!.netWorth;
+  totalChange = roundMoney(totalChange);
+  const avgMonthlyChange = roundMoney(totalChange / intervals);
+  const totalPct = rateOk ? chain - 1 : null;
+  const monthlyPct = rateOk ? Math.pow(chain, 1 / intervals) - 1 : null;
+  const annualPct = monthlyPct === null ? null : Math.pow(1 + monthlyPct, 12) - 1;
+  const method: WealthGrowth["method"] = monthlyPct !== null && current > 0 ? "rate" : "amount";
+
+  const projections = horizons.map((years) => ({
+    years,
+    month: addMonths(toMonth, years * 12),
+    value: roundMoney(
+      method === "rate"
+        ? current * Math.pow(1 + monthlyPct!, years * 12)
+        : current + avgMonthlyChange * years * 12,
+    ),
+  }));
+
+  return {
+    months,
+    intervals,
+    current,
+    totalChange,
+    totalPct,
+    monthlyPct,
+    annualPct,
+    avgMonthlyChange,
+    method,
+    excludesCurrentMonth,
+    projections,
+  };
 }
 
 export interface Reconciliation {

@@ -214,7 +214,7 @@ function categoryUsableIn(c: Category | undefined, month: Month): boolean {
  * and exist in the move's month (otherwise the engine counts only one side),
  * and the accounts are both set or both unset, distinct and known.
  */
-export function validMove(m: MoveInput, categories: Category[], accountIds: Set<string>): boolean {
+function validMove(m: MoveInput, categories: Category[], accountIds: Set<string>): boolean {
   if (!Number.isFinite(m.amount) || m.amount <= 0) return false;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(m.date)) return false;
   if (m.fromCategoryId === m.toCategoryId) return false;
@@ -345,7 +345,7 @@ export function planConversion(s: AppState, input: ConvertInput, ids: () => stri
 }
 
 /** Every account a repeating rule would touch. */
-export function templateAccountIds(t: RecurringTemplate): string[] {
+function templateAccountIds(t: RecurringTemplate): string[] {
   if (t.kind === "transfer") return [t.fromAccountId, t.toAccountId];
   if (t.kind === "spend") return t.accountId ? [t.accountId] : [];
   return [t.accountId];

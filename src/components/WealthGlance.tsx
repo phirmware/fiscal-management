@@ -30,7 +30,7 @@ export function WealthGlance() {
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
             <h2 className="section-title">Track your net worth</h2>
-            <p className="text-[12px] text-ink-muted mt-0.5 leading-snug text-pretty">
+            <p className="section-sub">
               Add savings, investments, pensions and debts to see your full picture and red flags.
             </p>
           </div>
