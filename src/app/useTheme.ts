@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useAppStore } from "./store.js";
 import type { ThemePreference } from "./state.js";
 
-type AppliedTheme = "light" | "dark" | "liquid";
+type AppliedTheme = Exclude<ThemePreference, "system">;
 
 function resolveTheme(pref: ThemePreference): AppliedTheme {
   if (pref === "system") {
@@ -17,9 +17,17 @@ function metaColourFor(theme: AppliedTheme): string {
     case "light":
       return "#f3f2ed";
     case "dark":
-      return "#090a0f";
+      return "#0b0b0f";
     case "liquid":
       return "#06070d";
+    case "ocean":
+      return "#061420";
+    case "forest":
+      return "#07140f";
+    case "plum":
+      return "#140a1c";
+    case "espresso":
+      return "#16100c";
   }
 }
 

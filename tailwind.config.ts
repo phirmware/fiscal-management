@@ -5,7 +5,10 @@ const withVar = (name: string) => `rgb(var(${name}) / <alpha-value>)`;
 
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
-  darkMode: ["selector", "[data-theme='dark']"],
+  darkMode: [
+    "selector",
+    ":is([data-theme='dark'], [data-theme='liquid'], [data-theme='ocean'], [data-theme='forest'], [data-theme='plum'], [data-theme='espresso'])",
+  ],
   theme: {
     extend: {
       colors: {

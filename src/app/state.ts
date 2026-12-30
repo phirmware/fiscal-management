@@ -237,7 +237,15 @@ export function emptyWealthState(): WealthState {
   return { accounts: [], snapshots: [], movements: [], moves: [], recurring: [], profile: { emergencyMonthsTarget: 6 } };
 }
 
-export type ThemePreference = "light" | "dark" | "liquid" | "system";
+export type ThemePreference =
+  | "light"
+  | "dark"
+  | "liquid"
+  | "ocean"
+  | "forest"
+  | "plum"
+  | "espresso"
+  | "system";
 
 export interface UiState {
   selectedMonth: Month;

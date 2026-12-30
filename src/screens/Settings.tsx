@@ -8,11 +8,16 @@ import { monthLabel } from "../app/utils/month.js";
 import type { CategoryType } from "../types.js";
 import type { ThemePreference } from "../app/state.js";
 
-const THEME_OPTIONS: { id: ThemePreference; label: string }[] = [
-  { id: "light", label: "Light" },
-  { id: "dark", label: "Dark" },
-  { id: "liquid", label: "Liquid" },
-  { id: "system", label: "System" },
+/** Swatch colours: [background, accent]. System shows a light/dark split. */
+const THEME_OPTIONS: { id: ThemePreference; label: string; swatch: [string, string] }[] = [
+  { id: "light", label: "Light", swatch: ["#f3f2ed", "#4f46e5"] },
+  { id: "dark", label: "Dark", swatch: ["#0b0b0f", "#aaa4ff"] },
+  { id: "liquid", label: "Liquid", swatch: ["#06070d", "#a78bfa"] },
+  { id: "system", label: "System", swatch: ["#f3f2ed", "#0b0b0f"] },
+  { id: "ocean", label: "Ocean", swatch: ["#061420", "#38d6e6"] },
+  { id: "forest", label: "Forest", swatch: ["#07140f", "#5eeaaa"] },
+  { id: "plum", label: "Plum", swatch: ["#140a1c", "#f472b6"] },
+  { id: "espresso", label: "Espresso", swatch: ["#16100c", "#f5b442"] },
 ];
 
 export function SettingsScreen() {
@@ -98,15 +103,25 @@ export function SettingsScreen() {
                 role="radio"
                 aria-checked={active}
                 onClick={() => setTheme(opt.id)}
-                className="seg-btn !text-[12px]"
+                className="seg-btn !text-[12px] flex flex-col items-center gap-1.5 !py-2.5"
               >
+                <span
+                  aria-hidden="true"
+                  className="size-6 rounded-full ring-1 ring-ink/15"
+                  style={{
+                    background:
+                      opt.id === "system"
+                        ? `linear-gradient(135deg, ${opt.swatch[0]} 50%, ${opt.swatch[1]} 50%)`
+                        : `radial-gradient(circle at 50% 50%, ${opt.swatch[1]} 0 38%, ${opt.swatch[0]} 40%)`,
+                  }}
+                />
                 {opt.label}
               </button>
             );
           })}
         </div>
         <p className="text-[11px] text-ink-muted mt-2 leading-snug">
-          Liquid is a glassy dark variant with vivid colour bleed — best on OLED screens.
+          Ocean, Forest, Plum and Espresso are tinted dark themes. Liquid is a glassy dark variant with vivid colour bleed — best on OLED screens.
         </p>
       </section>
 
