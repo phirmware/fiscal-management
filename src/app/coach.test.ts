@@ -22,14 +22,13 @@ function fixture(): BudgetState {
     fun: [30, 40, 50, 45, 35, 20],
     gift: [0, 0, 0, 0, 0, 200],
   };
-  const budgets = { groc: 250, fun: 100, gift: 40, save: 500 } as Record<string, number>;
+  const budgets = { groc: 250, fun: 100, gift: 40 } as Record<string, number>;
   return {
     categories: [
       cat("groc", "Needs", "Limit"),
       cat("fun", "Wants", "Limit"),
       cat("gift", "Wants", "Pot"),
       cat("new", "Wants", "Limit", "2026-05"),
-      cat("save", "Savings", "Limit"),
       cat("old", "Wants", "Limit", M[0]!, true),
     ],
     budgets: [...M, TARGET].flatMap((month) =>
@@ -79,9 +78,8 @@ describe("coachPlan", () => {
     expect(car).toMatchObject({ typical: 0, verdict: "ok", suggested: 50, delta: 0 });
   });
 
-  it("makes no call on a category with fewer than three months of use, and skips Savings and archived", () => {
+  it("makes no call on a category with fewer than three months of use, and skips archived", () => {
     expect(row("new").verdict).toBe("unknown");
-    expect(plan.rows.map((r) => r.categoryId)).not.toContain("save");
     expect(plan.rows.map((r) => r.categoryId)).not.toContain("old");
   });
 });
@@ -90,8 +88,8 @@ describe("coachFit", () => {
   const s = fixture();
   const rows = categoryRows(s, { baseline: s.budgets, reallocations: [] }, computeMonth(s, TARGET), [], TARGET);
 
-  it("shows what is left once spending and savings are taken from income, with overrides applied", () => {
-    expect(coachFit(3000, rows, new Map())).toMatchObject({ spending: 450, savings: 500, unassigned: 2050 });
-    expect(coachFit(3000, rows, new Map([["groc", 315]])).unassigned).toBe(1985);
+  it("shows what is left once spending and money moved to savings are taken from income, with overrides applied", () => {
+    expect(coachFit(3000, rows, new Map(), 500)).toMatchObject({ spending: 450, savings: 500, unassigned: 2050 });
+    expect(coachFit(3000, rows, new Map([["groc", 315]]), 500).unassigned).toBe(1985);
   });
 });

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { BudgetState, IncomeEntry, Month, MonthlyBudget } from "../types.js";
 import type { BudgetMove, BudgetReallocation, IncomeMovement, Movement, OverspendAck } from "./state.js";
+import { movedToSavingsByMonth } from "./saved.js";
 import { allReallocations } from "./state.js";
 import { useAppStore } from "./store.js";
 import { roundMoney } from "./utils/money.js";
@@ -22,6 +23,8 @@ export interface BudgetView {
    * This is what the engine and most derived helpers consume.
    */
   effective: BudgetState;
+  /** Money moved into savings accounts per budget month — it counts as assigned. */
+  movedToSavings: Map<Month, number>;
 }
 
 function mergeBudgets(
@@ -92,6 +95,7 @@ export function useBudgetView(): BudgetView {
   const baseline = useAppStore((s) => s.budget);
   const reallocations = useAppStore((s) => s.reallocations);
   const movements = useAppStore((s) => s.wealth.movements);
+  const accounts = useAppStore((s) => s.wealth.accounts);
   const moves = useAppStore((s) => s.wealth.moves);
   const acks = useAppStore((s) => s.overspendAcks);
   return useMemo(() => {
@@ -102,6 +106,7 @@ export function useBudgetView(): BudgetView {
       reallocations: all,
       source: { baseline: baseline.budgets, reallocations: all },
       effective,
+      movedToSavings: movedToSavingsByMonth({ accounts, movements }),
     };
-  }, [baseline, reallocations, movements, moves, acks]);
+  }, [baseline, reallocations, movements, accounts, moves, acks]);
 }

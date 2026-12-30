@@ -62,7 +62,7 @@ export function coachPlan(args: {
 
   const rows: CoachRow[] = [];
   for (const row of args.rows) {
-    if (row.group === "Savings" || row.archived) continue;
+    if (row.archived) continue;
     const current = roundMoney(row.budgeted - row.adjustment);
     const spent = spendBy.get(row.categoryId) ?? [];
     const n = spent.length;
@@ -100,25 +100,28 @@ export function coachPlan(args: {
 export interface CoachFit {
   income: number;
   spending: number;
+  /** Money moved into savings accounts this month. */
   savings: number;
   /** income − spending − savings: what's left to assign (negative = the plan doesn't fit). */
   unassigned: number;
 }
 
-/** Whether income covers spending plus savings under a set of per-category budgets. */
-export function coachFit(income: number, rows: CategoryRow[], overrides: Map<string, number>): CoachFit {
+/** Whether income covers spending plus what's been moved to savings under a set of per-category budgets. */
+export function coachFit(
+  income: number,
+  rows: CategoryRow[],
+  overrides: Map<string, number>,
+  movedToSavings = 0,
+): CoachFit {
   let spending = 0;
-  let savings = 0;
   for (const r of rows) {
     if (r.archived) continue;
-    const amount = overrides.get(r.categoryId) ?? roundMoney(r.budgeted - r.adjustment);
-    if (r.group === "Savings") savings += amount;
-    else spending += amount;
+    spending += overrides.get(r.categoryId) ?? roundMoney(r.budgeted - r.adjustment);
   }
   return {
     income: roundMoney(income),
     spending: roundMoney(spending),
-    savings: roundMoney(savings),
-    unassigned: roundMoney(income - spending - savings),
+    savings: roundMoney(movedToSavings),
+    unassigned: roundMoney(income - spending - movedToSavings),
   };
 }

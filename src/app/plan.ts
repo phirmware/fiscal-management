@@ -2,7 +2,7 @@ import { computeMonth, createMonthCache } from "../engine.js";
 import type { BudgetState, IsoDate, Month, Transaction } from "../types.js";
 import { monthBreakdown } from "./derived.js";
 import { RESEARCH } from "./research.js";
-import { setAsideSeries, wealthTrackedFrom } from "./setAside.js";
+import { savedSeries, wealthTrackedFrom } from "./saved.js";
 import type { Movement, WealthState } from "./state.js";
 import { roundMoney } from "./utils/money.js";
 import { addMonths, monthsBetween } from "./utils/month.js";
@@ -425,7 +425,7 @@ export function habits({ budget, wealth, today }: PlanInput): Habit[] {
   const months = monthsBetween(first, last);
   const flow = new Map<Month, CashFlowMonth>(cashFlowSeries(budget, first, last, wealth.movements).map((m) => [m.month, m]));
   const cache = createMonthCache();
-  const setAside = new Map(setAsideSeries(budget, wealth, first, last).map((m) => [m.month, m]));
+  const saved = new Map(savedSeries(wealth, first, last).map((m) => [m.month, m]));
   const snapshotMonths = new Set(wealth.snapshots.map((s) => s.date.slice(0, 7)));
   // Account habits can't be missed before any account existed — those months are "not tracked".
   const trackedFrom = wealthTrackedFrom(wealth);
@@ -437,10 +437,10 @@ export function habits({ budget, wealth, today }: PlanInput): Habit[] {
     rate: (m: Month) => (flow.get(m)?.savingsRate ?? -1) >= rule,
     budget: (m: Month) => {
       if (!flow.get(m)?.hasData) return false;
-      const b = monthBreakdown(budget, computeMonth(budget, m, cache));
+      const b = monthBreakdown(computeMonth(budget, m, cache));
       return b.spendingSpent <= b.spendingBudget;
     },
-    first: (m: Month) => (setAside.get(m)?.setAside ?? 0) > 0,
+    first: (m: Month) => (saved.get(m)?.net ?? 0) > 0,
     checkIn: (m: Month) => snapshotMonths.has(m),
     logging: (m: Month) => loggedDays(budget, m) >= 15,
   };
@@ -455,7 +455,7 @@ export function habits({ budget, wealth, today }: PlanInput): Habit[] {
   return [
     make("pay-yourself-first", "Pay yourself first", "Money actually moved into savings or investments", tracked(meets.first)),
     make("savings-rate", `Keep ${Math.round(rule * 100)}% of income`, "Rule of thumb, not a proven optimum", meets.rate),
-    make("under-budget", "Stay within budget", "Needs + Wants spending at or under what you planned", meets.budget),
+    make("under-budget", "Stay within budget", "Spending at or under what you planned", meets.budget),
     make("check-in", "Monthly balance check-in", "Update account balances at least once a month", tracked(meets.checkIn)),
     make("logging", "Log as you go", "Spending recorded on 15+ days in the month", meets.logging),
   ];

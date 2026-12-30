@@ -10,13 +10,14 @@ import { FlowDiagram } from "../components/FlowDiagram.js";
 
 /** Where the selected month's income went — shown inside the Cash flow tab. */
 export function FlowSection({ style }: { style?: CSSProperties }) {
-  const { effective } = useBudgetView();
+  const { effective, movedToSavings } = useBudgetView();
   const month = useAppStore((s) => s.ui.selectedMonth);
+  const moved = movedToSavings.get(month) ?? 0;
 
   const flow = useMemo(() => {
     const m = computeMonth(effective, month);
-    return buildFlow(effective, m);
-  }, [effective, month]);
+    return buildFlow(effective, m, moved);
+  }, [effective, month, moved]);
 
   const allocated = roundMoney(
     flow.nodes
@@ -39,8 +40,8 @@ export function FlowSection({ style }: { style?: CSSProperties }) {
         <>
           <FlowDiagram graph={flow} />
           <p className="mt-3 text-[11px] leading-snug text-ink-muted">
-            Ribbon thickness reflects amount. Needs and Wants use what was spent; Savings uses the larger of budget or
-            activities.
+            Ribbon thickness reflects amount. Needs and Wants use what was spent; Saved is what you moved into savings
+            accounts.
           </p>
         </>
       )}

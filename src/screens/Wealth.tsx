@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { useBudgetView } from "../app/effectiveBudget.js";
 import { baseline } from "../app/plan.js";
+import { isSavingsAccount, savingsByDefault } from "../app/saved.js";
 import { useAppStore } from "../app/store.js";
 import type { AccountKind, WealthAccount } from "../app/state.js";
 import type { AccountView, AssetClass } from "../app/wealth.js";
@@ -462,6 +463,8 @@ function AccountGroups({ views, onOpen }: { views: AccountView[]; onOpen: (id: s
                       <p className="truncate text-[11px] text-ink-muted">
                         {KIND_META[v.account.kind].label}
                         {v.account.emergencyFund && " · Emergency fund"}
+                        {isSavingsAccount(v.account) !== savingsByDefault(v.account.kind) &&
+                          (isSavingsAccount(v.account) ? " · Counts as savings" : " · Not counted as savings")}
                         {v.account.paysInFull && " · Paid in full"}
                         {v.estimated && <span className="text-accent font-medium"> · Estimated</span>}
                         {v.account.archived && " · Archived"}

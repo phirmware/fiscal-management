@@ -11,7 +11,7 @@ export function MonthStrip({
   incomeSet: boolean;
   onSetIncome: () => void;
 }) {
-  const { income, spendingBudget, savingsAllocated, notYetAssigned } = breakdown;
+  const { income, spendingBudget, movedToSavings, notYetAssigned } = breakdown;
   const naTone = notYetAssigned < 0 ? "text-status-over" : notYetAssigned === 0 ? "text-ink-soft" : "text-ink";
   const naSub = notYetAssigned < 0 ? "More than income" : notYetAssigned === 0 ? "Every pound has a job" : "No job yet";
 
@@ -38,9 +38,9 @@ export function MonthStrip({
           <dd className="truncate text-[11px] text-ink-muted">Needs + Wants</dd>
         </div>
         <div className="min-w-0">
-          <dt className="truncate text-[12px] font-medium text-ink-muted">Savings planned</dt>
-          <dd className="mt-1 truncate text-[18px] font-semibold text-status-ok stat-num">{formatGBP(savingsAllocated)}</dd>
-          <dd className="truncate text-[11px] text-ink-muted">Savings categories</dd>
+          <dt className="truncate text-[12px] font-medium text-ink-muted">Moved to savings</dt>
+          <dd className="mt-1 truncate text-[18px] font-semibold text-status-ok stat-num">{formatGBP(movedToSavings)}</dd>
+          <dd className="truncate text-[11px] text-ink-muted">Transfers to savings accounts</dd>
         </div>
         <div className="min-w-0">
           <dt className="truncate text-[12px] font-medium text-ink-muted">Not yet assigned</dt>

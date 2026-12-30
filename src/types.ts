@@ -1,4 +1,4 @@
-export type Group = "Needs" | "Wants" | "Savings";
+export type Group = "Needs" | "Wants";
 
 export type CategoryType = "Pot" | "Limit";
 

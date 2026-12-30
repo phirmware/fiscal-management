@@ -73,7 +73,7 @@ export function SpendHero({
         </h2>
         <p className="mt-2 max-w-prose text-[15px]/6 text-ink-soft text-pretty">
           {incomeSet
-            ? "Income is in. Set budgets for Needs, Wants and Savings to see what's left to spend."
+            ? "Income is in. Set budgets for Needs and Wants to see what's left to spend."
             : "Start with what you'll take home this month, then give every pound a job."}
         </p>
         <div className="mt-5 flex flex-wrap gap-2">

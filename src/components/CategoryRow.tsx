@@ -7,7 +7,6 @@ import { monthLabel } from "../app/utils/month.js";
 const GROUP_BG: Record<string, string> = {
   Needs: "bg-group-needs",
   Wants: "bg-group-wants",
-  Savings: "bg-group-savings",
 };
 
 const STATUS_DOT: Record<StatusBucket, string> = {
@@ -19,24 +18,18 @@ const STATUS_DOT: Record<StatusBucket, string> = {
 };
 
 function statusLabel(row: CategoryRowData): string {
-  const savings = row.group === "Savings";
   switch (row.status) {
     case "ok":
-      return savings ? "To move" : "On track";
+      return "On track";
     case "close":
-      return savings ? "Nearly moved" : "Running low";
+      return "Running low";
     case "full":
-      return savings ? "Moved" : "Used up";
+      return "Used up";
     case "over":
       return "Over";
     case "empty":
       return "Not set";
   }
-}
-
-// Moving a savings target in full is the plan working, not a warning.
-function toneOf(row: CategoryRowData): StatusBucket {
-  return row.status === "full" && row.group === "Savings" ? "ok" : row.status;
 }
 
 const STATUS_PILL: Record<StatusBucket, string> = {
@@ -71,7 +64,7 @@ export function CategoryRow({ row, month, onResolveOverspend }: Props) {
   const rawUsedPct = reference <= 0 ? (row.spent > 0 ? 100 : 0) : (row.spent / reference) * 100;
   const usedPct = Math.min(100, rawUsedPct);
   const groupSpine = GROUP_BG[row.group] ?? "bg-ink-faint";
-  const tone = toneOf(row);
+  const tone = row.status;
   const statusVar = STATUS_VAR[tone];
 
   // The input edits the planned budget. This month's moves and overspend
@@ -214,7 +207,6 @@ export function CategoryRow({ row, month, onResolveOverspend }: Props) {
                 {formatGBP(row.budgeted)}
               </button>
             )}
-            {row.group === "Savings" && row.budgeted !== 0 && !editing && <span className="ml-1">moved</span>}
           </div>
           <div className="flex flex-wrap justify-end gap-1.5">
             {row.carryIn !== 0 && (

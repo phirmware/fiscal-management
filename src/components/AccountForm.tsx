@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { AccountKind, WealthAccount } from "../app/state.js";
+import { canCountAsSavings, savingsByDefault } from "../app/saved.js";
 import { useAppStore } from "../app/store.js";
 import { ASSET_KINDS, ASSET_CLASS_META, KIND_META, LIABILITY_KINDS } from "../app/wealth.js";
 import { parseMoneyInput } from "../app/utils/money.js";
@@ -132,6 +133,8 @@ export function AccountForm({
   const [limit, setLimit] = useState("");
   const [payment, setPayment] = useState("");
   const [emergency, setEmergency] = useState(false);
+  /** Undefined follows the default for the kind (see `isSavingsAccount`). */
+  const [savings, setSavings] = useState<boolean | undefined>(undefined);
   const [paysInFull, setPaysInFull] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -144,12 +147,15 @@ export function AccountForm({
     setLimit(toStr(editing?.creditLimit));
     setPayment(toStr(editing?.monthlyPayment));
     setEmergency(editing?.emergencyFund ?? false);
+    setSavings(editing?.countsAsSavings);
     setPaysInFull(editing?.paysInFull ?? false);
     setError(null);
   }, [open, editing]);
 
   const meta = kind ? KIND_META[kind] : null;
   const isCash = kind === "current" || kind === "savings";
+  const savingsAllowed = kind !== null && canCountAsSavings(kind);
+  const countsAsSavings = savings ?? ((isCash && emergency) || (kind !== null && savingsByDefault(kind)));
   const showRate = kind !== null && kind !== "property" && kind !== "otherAsset" && kind !== "crypto" && kind !== "current";
   const fullPayer = kind === "creditCard" && paysInFull;
   // A card cleared monthly has no fixed repayment — it's whatever the statement says.
@@ -173,6 +179,7 @@ export function AccountForm({
       creditLimit: kind === "creditCard" ? num(limit) : undefined,
       monthlyPayment: showPayment ? num(payment) : undefined,
       emergencyFund: isCash ? emergency : undefined,
+      countsAsSavings: savingsAllowed ? savings : undefined,
       paysInFull: kind === "creditCard" ? paysInFull : undefined,
     };
     if (editing) {
@@ -323,6 +330,23 @@ export function AccountForm({
                   : "Optional. Include any employer contribution."
               }
             />
+          )}
+          {savingsAllowed && (
+            <label className="flex items-start gap-3 rounded-2xl bg-surface-sunken/60 px-4 py-3 cursor-pointer">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4 accent-[rgb(var(--c-accent))]"
+                checked={countsAsSavings}
+                onChange={(e) => setSavings(e.target.checked)}
+              />
+              <span>
+                <span className="block text-[13px] font-semibold text-ink">Counts as savings</span>
+                <span className="block text-[11px] text-ink-muted mt-0.5 leading-snug">
+                  Money moved in from your other accounts counts as saved, and stops showing as unassigned in the
+                  budget.
+                </span>
+              </span>
+            </label>
           )}
           {isCash && (
             <label className="flex items-start gap-3 rounded-2xl bg-surface-sunken/60 px-4 py-3 cursor-pointer">

@@ -113,6 +113,7 @@ interface AppStore extends AppState {
     creditLimit?: number;
     monthlyPayment?: number;
     emergencyFund?: boolean;
+    countsAsSavings?: boolean;
     openingBalance?: number;
     date: IsoDate;
   }) => string;

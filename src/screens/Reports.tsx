@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { computeMonth, createMonthCache } from "../engine.js";
-import { savingsThisMonth } from "../app/derived.js";
+import { notYetAssigned } from "../app/derived.js";
 import { rangeSummary } from "../app/insights.js";
+import { savedSeries } from "../app/saved.js";
 import { useAppStore } from "../app/store.js";
 import { useBudgetView } from "../app/effectiveBudget.js";
 import { formatGBP } from "../app/utils/money.js";
@@ -10,14 +11,19 @@ import { showToast } from "../components/Toast.js";
 import { addMonths, monthLabel, monthsBetween } from "../app/utils/month.js";
 
 export function ReportsScreen() {
-  const { effective } = useBudgetView();
+  const { effective, movedToSavings } = useBudgetView();
+  const wealth = useAppStore((s) => s.wealth);
   const month = useAppStore((s) => s.ui.selectedMonth);
   const [span, setSpan] = useState<1 | 3 | 6 | 12>(1);
   const fromMonth = addMonths(month, -(span - 1));
 
+  const savedByMonth = useMemo(
+    () => new Map(savedSeries(wealth, fromMonth, month).map((s) => [s.month, s.net])),
+    [wealth, fromMonth, month],
+  );
   const summary = useMemo(
-    () => rangeSummary(effective, fromMonth, month),
-    [effective, fromMonth, month],
+    () => rangeSummary(effective, fromMonth, month, savedByMonth),
+    [effective, fromMonth, month, savedByMonth],
   );
 
   const monthBreakdowns = useMemo(() => {
@@ -25,12 +31,15 @@ export function ReportsScreen() {
     const cache = createMonthCache();
     return months.map((m) => {
       const ms = computeMonth(effective, m, cache);
-      // "Saved" here MUST match the headline figure above — both derive from
-      // Savings categories. (A previous version mixed in the legacy
-      // savings-accounts ledger, which reads £0 for category-based savers.)
-      return { month: m, summary: ms, saved: savingsThisMonth(effective, ms) };
+      // "Saved" must match the headline figure above: net money moved into savings accounts.
+      return {
+        month: m,
+        summary: ms,
+        saved: savedByMonth.get(m) ?? 0,
+        unassigned: notYetAssigned(ms, movedToSavings.get(m) ?? 0),
+      };
     });
-  }, [effective, fromMonth, month]);
+  }, [effective, fromMonth, month, savedByMonth, movedToSavings]);
 
   const txnCount = useMemo(() => {
     let count = 0;
@@ -74,7 +83,7 @@ export function ReportsScreen() {
       b.summary.totalBudgeted,
       b.summary.totalSpent,
       b.saved,
-      b.summary.unallocated,
+      b.unassigned,
     ]);
     downloadCsv(`summary-${fromMonth}_to_${month}.csv`, toCsv(headers, rows));
     showToast("Monthly summary exported");

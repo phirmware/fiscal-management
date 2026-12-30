@@ -56,7 +56,10 @@ describe.skipIf(!file)("real export in data/", () => {
         }
       } else if (a !== b) missing.push(path);
     };
-    walk(original, exported, "$");
+    // The one deliberate rewrite: the retired "Savings" group becomes "Wants".
+    const expected = structuredClone(original);
+    for (const c of expected.budget?.categories ?? []) if (c.group === "Savings") c.group = "Wants";
+    walk(expected, exported, "$");
     expect(missing).toEqual([]);
   });
 

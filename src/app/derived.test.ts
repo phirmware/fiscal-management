@@ -4,7 +4,6 @@ import type { BudgetState } from "../types.js";
 import {
   categoryRows,
   categoryStatus,
-  cumulativeSavings,
   findPrefillBudget,
   fiftyThirtyTwentyBenchmark,
   groupTotals,
@@ -12,8 +11,6 @@ import {
   notYetAssigned,
   overspends,
   reallocationDonors,
-  savingsAllocated,
-  savingsThisMonth,
   unresolvedOverspends,
 } from "./derived.js";
 import type { BudgetSource } from "./effectiveBudget.js";
@@ -50,19 +47,11 @@ function baseState(): BudgetState {
         archived: false,
         typeSegments: [{ fromMonth: M, type: "Pot" }],
       },
-      {
-        id: "ef",
-        name: "Emergency fund",
-        group: "Savings",
-        archived: false,
-        typeSegments: [{ fromMonth: M, type: "Pot" }],
-      },
     ],
     budgets: [
       { categoryId: "rent", month: M, amount: 800 },
       { categoryId: "groceries", month: M, amount: 300 },
       { categoryId: "fun", month: M, amount: 100 },
-      { categoryId: "ef", month: M, amount: 200 },
     ],
     transactions: [
       { id: "t1", categoryId: "rent", date: "2026-05-01", amount: 800 },
@@ -76,53 +65,26 @@ function baseState(): BudgetState {
 }
 
 describe("derived helpers", () => {
-  it("notYetAssigned equals engine.unallocated (Savings categories already in totalBudgeted)", () => {
+  it("notYetAssigned is income − budgeted − money moved to savings", () => {
     const s = baseState();
     const m = computeMonth(s, M);
-    // Total budgeted = 800 + 300 + 100 + 200 = 1400
-    expect(m.totalBudgeted).toBe(1400);
-    expect(m.unallocated).toBe(2000 - 1400);
-    expect(notYetAssigned(m)).toBe(600);
+    expect(m.unallocated).toBe(2000 - 1200);
+    expect(notYetAssigned(m)).toBe(800);
+    expect(notYetAssigned(m, 500)).toBe(300);
+    expect(notYetAssigned(m, 900)).toBe(-100);
   });
 
-  it("monthBreakdown splits Spending vs Savings vs Not yet assigned", () => {
+  it("monthBreakdown counts every category as spending and savings transfers as assigned", () => {
     const s = baseState();
-    const breakdown = monthBreakdown(s, computeMonth(s, M));
-    expect(breakdown).toEqual({
+    expect(monthBreakdown(computeMonth(s, M), 500)).toEqual({
       income: 2000,
-      spendingBudget: 1200, // 800 + 300 + 100 (Needs + Wants)
-      spendingSpent: 1180, // rent 800 + groceries 340 + fun 40 (excludes Savings)
+      spendingBudget: 1200, // 800 + 300 + 100
+      spendingSpent: 1180, // rent 800 + groceries 340 + fun 40
       spendingCarry: 0,
       leftToSpend: 20, // 1200 − 1180
-      savingsAllocated: 200, // ef budget
-      savingsThisMonth: 200, // ef budgeted - spent
-      notYetAssigned: 600,
+      movedToSavings: 500,
+      notYetAssigned: 300, // 2000 − 1200 − 500
     });
-  });
-
-  it("savingsThisMonth / savingsAllocated / cumulativeSavings from Savings categories", () => {
-    const s = baseState();
-    const m = computeMonth(s, M);
-    expect(savingsAllocated(s, m)).toBe(200);
-    expect(savingsThisMonth(s, m)).toBe(200);
-    expect(cumulativeSavings(s, M)).toBe(200);
-  });
-
-  it("savingsThisMonth uses max(budgeted, spent) so transaction-only logging still counts", () => {
-    const s = baseState();
-    // Override: zero out the ef budget, log a £200 transaction instead.
-    s.budgets = s.budgets.filter((b) => b.categoryId !== "ef");
-    s.transactions.push({ id: "ef1", categoryId: "ef", date: `${M}-15`, amount: 200 });
-    const m = computeMonth(s, M);
-    expect(savingsAllocated(s, m)).toBe(0);
-    expect(savingsThisMonth(s, m)).toBe(200);
-  });
-
-  it("savingsThisMonth does not double-count when both budget and transaction match", () => {
-    const s = baseState();
-    s.transactions.push({ id: "ef1", categoryId: "ef", date: `${M}-15`, amount: 200 });
-    const m = computeMonth(s, M);
-    expect(savingsThisMonth(s, m)).toBe(200);
   });
 
   it("overspends flags categories with negative display-available", () => {
@@ -206,12 +168,13 @@ describe("derived helpers", () => {
     ).toBe("empty");
   });
 
-  it("groupTotals sums spending by group, Savings = net savings from categories", () => {
+  it("groupTotals sums spending by group and takes savings from what was saved", () => {
     const s = baseState();
-    const totals = groupTotals(s, computeMonth(s, M));
+    const totals = groupTotals(s, computeMonth(s, M), 250);
     expect(totals.needs).toBe(1140); // rent 800 + groceries 340
     expect(totals.wants).toBe(40); // fun 40
-    expect(totals.savings).toBe(200); // ef net (200 - 0)
+    expect(totals.savings).toBe(250);
+    expect(groupTotals(s, computeMonth(s, M), -100).savings).toBe(0);
   });
 
   it("fiftyThirtyTwentyBenchmark returns split of income", () => {

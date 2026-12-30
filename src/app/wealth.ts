@@ -1,6 +1,6 @@
 import { computeMonth, createMonthCache } from "../engine.js";
 import type { BudgetState, Category, IsoDate, Month, Transaction } from "../types.js";
-import { savingsThisMonth } from "./derived.js";
+import { savedSeries } from "./saved.js";
 import type {
   AccountKind,
   BalanceSnapshot,
@@ -549,7 +549,7 @@ export interface CashFlowMonth {
   spending: number;
   /** Logged off-budget spending (e.g. a holiday paid from savings). */
   offBudget: number;
-  /** Savings-category activity, as counted everywhere else in the app. */
+  /** Net money moved into savings accounts (moved in − withdrawn), by budget month. */
   saved: number;
   totalIn: number;
   totalOut: number;
@@ -570,7 +570,9 @@ export function cashFlowSeries(
   fromMonth: Month,
   toMonth: Month,
   movements: Movement[] = [],
+  accounts: WealthAccount[] = [],
 ): CashFlowMonth[] {
+  const saved = new Map(savedSeries({ accounts, movements }, fromMonth, toMonth).map((s) => [s.month, s.net]));
   const byId = new Map<string, Category>();
   for (const c of state.categories) byId.set(c.id, c);
   const other = new Map<Month, number>();
@@ -608,7 +610,7 @@ export function cashFlowSeries(
       wants,
       spending,
       offBudget,
-      saved: savingsThisMonth(state, ms),
+      saved: saved.get(m) ?? 0,
       totalIn,
       totalOut,
       net,
@@ -765,7 +767,7 @@ export function healthReport({ wealth, budget, month, today, fiAnnualSpend }: He
   const current = netWorthAt(wealth, asOf, ledger);
   const views = accountViews(wealth, asOf, today, budget.transactions).filter((v) => !v.account.archived);
   const averages = trailingAverages(budget, month, 3, wealth.movements);
-  const thisMonth = cashFlowSeries(budget, month, month, wealth.movements)[0]!;
+  const thisMonth = cashFlowSeries(budget, month, month, wealth.movements, wealth.accounts)[0]!;
   const profile: FinancialProfile = wealth.profile;
   const metrics: HealthMetric[] = [];
   const flags: HealthFlag[] = [];

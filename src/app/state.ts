@@ -61,6 +61,12 @@ export interface WealthAccount {
   monthlyPayment?: number;
   /** Counts toward the emergency fund. Unflagged cash is used when none are flagged. */
   emergencyFund?: boolean;
+  /**
+   * Money here is savings: moving money in counts as saved and takes it out
+   * of the budget's unassigned. Unset uses the default for the kind (see
+   * `isSavingsAccount`).
+   */
+  countsAsSavings?: boolean;
   createdAt: IsoDate;
 }
 

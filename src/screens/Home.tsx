@@ -2,15 +2,13 @@ import { useMemo, useState } from "react";
 import { computeMonth } from "../engine.js";
 import {
   categoryRows,
-  cumulativeSavings,
   fiftyThirtyTwentyBenchmark,
   groupTotals,
   monthBreakdown,
-  savingsCategoryIds,
-  savingsThisMonth,
   unresolvedOverspends,
 } from "../app/derived.js";
 import type { CategoryRow } from "../app/derived.js";
+import { savedInMonth } from "../app/saved.js";
 import { useAppStore } from "../app/store.js";
 import { linkedIncome, useBudgetView } from "../app/effectiveBudget.js";
 import { friendlyDayLabel, monthLabel } from "../app/utils/month.js";
@@ -27,7 +25,6 @@ import { WealthGlance } from "../components/WealthGlance.js";
 const GROUP_VAR: Record<string, string> = {
   Needs: "--c-group-needs",
   Wants: "--c-group-wants",
-  Savings: "--c-group-savings",
 };
 
 function GroupComparisonRow({
@@ -35,12 +32,16 @@ function GroupComparisonRow({
   actual,
   benchmark,
   groupVar,
+  higherIsBetter = false,
 }: {
   label: string;
   actual: number;
   benchmark: number;
   groupVar: string;
+  /** Savings: going past the benchmark is a win, not an overspend. */
+  higherIsBetter?: boolean;
 }) {
+  const overVar = higherIsBetter ? "--c-status-ok" : "--c-status-over";
   const ratio = benchmark <= 0 ? 0 : actual / benchmark;
   const fillPct = Math.min(100, Math.max(0, ratio * 100));
   const overshootPct = Math.max(0, ratio - 1) * 100;
@@ -60,7 +61,7 @@ function GroupComparisonRow({
           <span className="font-semibold text-ink">{formatGBP(actual)}</span>{" "}
           <span className="text-ink-muted">/ {formatGBP(benchmark)}</span>
           {overshootPct > 0 && (
-            <span className="ml-1.5 text-status-over font-semibold">
+            <span className={`ml-1.5 font-semibold ${higherIsBetter ? "text-status-ok" : "text-status-over"}`}>
               +{Math.round(overshootPct)}%
             </span>
           )}
@@ -82,11 +83,11 @@ function GroupComparisonRow({
             style={{
               width: `${overshootDisplay * 0.5}%`,
               background: `linear-gradient(90deg,
-                rgb(var(--c-status-over) / 0.8) 0%,
-                rgb(var(--c-status-over)) 100%)`,
-              boxShadow: "0 0 0 1px rgb(var(--c-status-over) / 0.35)",
+                rgb(var(${overVar}) / 0.8) 0%,
+                rgb(var(${overVar})) 100%)`,
+              boxShadow: `0 0 0 1px rgb(var(${overVar}) / 0.35)`,
             }}
-            title={`${Math.round(overshootPct)}% over benchmark`}
+            title={`${Math.round(overshootPct)}% ${higherIsBetter ? "above" : "over"} benchmark`}
           />
         )}
       </div>
@@ -97,7 +98,7 @@ function GroupComparisonRow({
 function TopSpendingSection({ rows }: { rows: CategoryRow[] }) {
   const top = useMemo(() => {
     const spenders = rows
-      .filter((r) => r.group !== "Savings" && r.spent > 0)
+      .filter((r) => r.spent > 0)
       .sort((a, b) => b.spent - a.spent);
     const total = roundMoney(spenders.reduce((s, r) => s + r.spent, 0));
     return { list: spenders.slice(0, 3), total };
@@ -162,9 +163,10 @@ function TopSpendingSection({ rows }: { rows: CategoryRow[] }) {
 }
 
 export function HomeScreen() {
-  const { effective, source } = useBudgetView();
+  const { effective, source, movedToSavings } = useBudgetView();
   const acks = useAppStore((s) => s.overspendAcks);
   const month = useAppStore((s) => s.ui.selectedMonth);
+  const accounts = useAppStore((s) => s.wealth.accounts);
   const setIncome = useAppStore((s) => s.setIncome);
   const setSelectedScreen = useAppStore((s) => s.setSelectedScreen);
   const movements = useAppStore((s) => s.wealth.movements);
@@ -176,19 +178,12 @@ export function HomeScreen() {
     () => categoryRows(effective, source, monthSummary, acks, month),
     [effective, source, monthSummary, acks, month],
   );
-  const breakdown = useMemo(
-    () => monthBreakdown(effective, monthSummary),
-    [effective, monthSummary],
-  );
-  const totals = useMemo(() => groupTotals(effective, monthSummary), [effective, monthSummary]);
+  const moved = movedToSavings.get(month) ?? 0;
+  const breakdown = useMemo(() => monthBreakdown(monthSummary, moved), [monthSummary, moved]);
+  const netSaved = useMemo(() => savedInMonth({ accounts, movements }, month).net, [accounts, movements, month]);
+  const totals = useMemo(() => groupTotals(effective, monthSummary, netSaved), [effective, monthSummary, netSaved]);
   const benchmark = fiftyThirtyTwentyBenchmark(monthSummary.income);
   const unresolved = unresolvedOverspends(rows);
-  const savedThisMonth = useMemo(
-    () => savingsThisMonth(effective, monthSummary),
-    [effective, monthSummary],
-  );
-  const savedCumulative = useMemo(() => cumulativeSavings(effective, month), [effective, month]);
-  const hasSavingsCategories = useMemo(() => savingsCategoryIds(effective).size > 0, [effective]);
 
   const [incomeOpen, setIncomeOpen] = useState(false);
   const [draftIncome, setDraftIncome] = useState<string>(String(monthSummary.income || ""));
@@ -238,12 +233,7 @@ export function HomeScreen() {
 
       <div className="grid gap-6 lg:grid-cols-2 lg:items-stretch">
         <div className="rise flex flex-col [&>*]:flex-1" style={rise()}>
-          <SavingsCard
-            month={month}
-            planned={savedThisMonth}
-            cumulative={savedCumulative}
-            hasSavingsCategories={hasSavingsCategories}
-          />
+          <SavingsCard month={month} income={monthSummary.income} />
         </div>
         <div className="rise flex flex-col [&>*]:flex-1" style={rise()}>
           <WealthGlance />
@@ -279,6 +269,7 @@ export function HomeScreen() {
                 actual={totals.savings}
                 benchmark={benchmark.savings}
                 groupVar="--c-group-savings"
+                higherIsBetter
               />
             </div>
           ) : (

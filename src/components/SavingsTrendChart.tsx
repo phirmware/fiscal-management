@@ -1,4 +1,4 @@
-import type { SavingsTrendPoint } from "../app/insights.js";
+import type { SavingsTrendPoint } from "../app/saved.js";
 import { formatGBPCompact } from "../app/utils/money.js";
 import { shortMonthLabel } from "../app/utils/month.js";
 import { catmullRomPath, useChartSize } from "./chartUtils.js";

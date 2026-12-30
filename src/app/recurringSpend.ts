@@ -1,4 +1,4 @@
-import type { Category, IsoDate, Transaction } from "../types.js";
+import type { IsoDate, Transaction } from "../types.js";
 
 export type Cadence = "weekly" | "fortnightly" | "monthly" | "annual";
 
@@ -79,11 +79,10 @@ function topKey(map: Map<string, number>): string {
   return best;
 }
 
-function group(transactions: Transaction[], categories: Category[]): Group[] {
-  const savingsIds = new Set(categories.filter((c) => c.group === "Savings").map((c) => c.id));
+function group(transactions: Transaction[]): Group[] {
   const groups = new Map<string, Group>();
   for (const t of transactions) {
-    if (savingsIds.has(t.categoryId) || !(t.amount > 0)) continue;
+    if (!(t.amount > 0)) continue;
     const key = normaliseNote(t.note);
     if (key.length < 3) continue;
     let g = groups.get(key);
@@ -116,12 +115,11 @@ function cadenceFor(gaps: number[], count: number, months: number): Cadence | nu
  */
 export function detectRecurringSpend(
   transactions: Transaction[],
-  categories: Category[],
   today: IsoDate,
 ): RecurringSpend[] {
   const out: RecurringSpend[] = [];
   const todayN = dayNumber(today);
-  for (const g of group(transactions, categories)) {
+  for (const g of group(transactions)) {
     const n = g.txns.length;
     if (n < 2) continue;
     const amounts = g.txns.map((t) => t.amount);
@@ -160,13 +158,12 @@ export function detectRecurringSpend(
  */
 export function detectRepeatSpends(
   transactions: Transaction[],
-  categories: Category[],
   recurring: RecurringSpend[],
   minCount = 5,
 ): RepeatSpend[] {
   const fixed = new Set(recurring.map((r) => r.key));
   const out: RepeatSpend[] = [];
-  for (const g of group(transactions, categories)) {
+  for (const g of group(transactions)) {
     if (fixed.has(g.key) || g.txns.length < minCount) continue;
     const amounts = g.txns.map((t) => t.amount);
     const total = round2(amounts.reduce((s, a) => s + a, 0));

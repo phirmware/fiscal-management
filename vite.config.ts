@@ -48,7 +48,7 @@ export default defineConfig({
     localData(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["icon.svg", "apple-touch-icon.svg"],
+      includeAssets: ["icons/*"],
       manifest: {
         name: "Fiscal",
         short_name: "Fiscal",
@@ -59,23 +59,25 @@ export default defineConfig({
         orientation: "portrait",
         start_url: "/",
         scope: "/",
+        // The manifest is fixed at install, so Android keeps this icon; iOS picks up the themed
+        // apple-touch-icon that useTheme swaps in (see `npm run icons`).
         icons: [
           {
-            src: "icon.svg",
-            sizes: "any",
-            type: "image/svg+xml",
+            src: "icons/dark-512.png",
+            sizes: "512x512",
+            type: "image/png",
             purpose: "any",
           },
           {
-            src: "icon.svg",
-            sizes: "any",
-            type: "image/svg+xml",
+            src: "icons/dark-512.png",
+            sizes: "512x512",
+            type: "image/png",
             purpose: "maskable",
           },
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,woff,woff2}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,woff,woff2}"],
         // Scripts the UI never renders; they still load on demand via unicode-range.
         globIgnores: ["**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2"],
       },

@@ -14,22 +14,17 @@ import {
   seasonalLoad,
   simulateFi,
 } from "./plan.js";
-import { setAsideSeries, wealthTrackedFrom } from "./setAside.js";
 import { emptyWealthState } from "./state.js";
 import type { Movement, WealthState } from "./state.js";
 
 const cats: Category[] = [
   { id: "need", name: "Rent", group: "Needs", typeSegments: [{ fromMonth: "2026-01", type: "Limit" }], archived: false },
-  { id: "save", name: "Savings", group: "Savings", typeSegments: [{ fromMonth: "2026-01", type: "Limit" }], archived: false },
 ];
 
 function budget(months: string[], spend: Record<string, number> = {}, income = 3000, firstDay = "01"): BudgetState {
   return {
     categories: cats,
-    budgets: months.flatMap((month) => [
-      { categoryId: "need", month, amount: 1500 },
-      { categoryId: "save", month, amount: 500 },
-    ]),
+    budgets: months.map((month) => ({ categoryId: "need", month, amount: 1500 })),
     transactions: months.map((m, i) => ({
       id: `t${i}`,
       categoryId: "need",
@@ -140,51 +135,6 @@ describe("seasonalLoad", () => {
     expect(s.excess).toBe(700);
     expect(s.monthlyFund).toBe(58.33);
     expect(s.topOneOffs[0]).toMatchObject({ note: "Wedding gift", amount: 500 });
-  });
-});
-
-describe("setAsideSeries", () => {
-  const accounts: WealthState["accounts"] = [
-    { id: "cur", name: "Current", kind: "current", archived: false, createdAt: "2026-01-01" },
-    { id: "isa", name: "ISA", kind: "investment", archived: false, createdAt: "2026-01-01" },
-    { id: "sav", name: "Savings", kind: "savings", archived: false, createdAt: "2026-01-01" },
-  ];
-  const t = (id: string, date: string, amount: number, fromAccountId: string, toAccountId: string): Movement => ({
-    id, type: "transfer", date, amount, fromAccountId, toAccountId, loggedAt: 0,
-  });
-
-  it("counts real transfers into reserves, nets withdrawals, and ignores moves between reserves", () => {
-    const wealth: WealthState = {
-      ...emptyWealthState(),
-      accounts,
-      movements: [
-        t("1", "2026-03-02", 500, "cur", "isa"),
-        t("2", "2026-03-10", 200, "cur", "sav"),
-        t("3", "2026-03-20", 150, "isa", "cur"),
-        t("4", "2026-03-25", 300, "sav", "isa"),
-        { id: "5", type: "expense", date: "2026-03-26", amount: 40, accountId: "sav", loggedAt: 0 },
-      ],
-    };
-    const [row] = setAsideSeries(budget(["2026-03"]), wealth, "2026-03", "2026-03");
-    // Set aside: +500 +200 −150 −40 = 510 (savings→ISA doesn't change it). Invested: +500 −150 +300 = 650.
-    expect(row).toMatchObject({ month: "2026-03", setAside: 510, invested: 650, planned: 500, gap: 10 });
-  });
-  it("ignores moves between savings and Other assets, so lending money doesn't look like saving", () => {
-    const wealth: WealthState = {
-      ...emptyWealthState(),
-      accounts: [...accounts, { id: "owed", name: "Owed to me", kind: "otherAsset", archived: false, createdAt: "2026-01-01" }],
-      movements: [t("1", "2026-03-02", 300, "cur", "owed")],
-    };
-    expect(setAsideSeries(budget(["2026-03"]), wealth, "2026-03", "2026-03")[0]).toMatchObject({ setAside: 0, invested: 0 });
-  });
-  it("starts tracking at the earliest account, snapshot or movement, so earlier months aren't counted as missed", () => {
-    expect(wealthTrackedFrom(emptyWealthState())).toBeNull();
-    const wealth: WealthState = {
-      ...emptyWealthState(),
-      accounts: [{ id: "cur", name: "Current", kind: "current", archived: false, createdAt: "2026-10-25" }],
-      movements: [t("1", "2026-09-14", 100, "cur", "cur")],
-    };
-    expect(wealthTrackedFrom(wealth)).toBe("2026-09");
   });
 });
 

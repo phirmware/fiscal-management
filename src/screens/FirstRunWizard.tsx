@@ -24,9 +24,6 @@ const STARTERS: StarterCategory[] = [
   { name: "Travel", group: "Wants", type: "Pot", defaultPctOfIncome: 0.05 },
   { name: "Car maintenance", group: "Needs", type: "Pot", defaultPctOfIncome: 0.04 },
   { name: "Home maintenance", group: "Needs", type: "Pot", defaultPctOfIncome: 0.03 },
-  { name: "Emergency fund", group: "Savings", type: "Pot", defaultPctOfIncome: 0.1 },
-  { name: "Retirement", group: "Savings", type: "Pot", defaultPctOfIncome: 0.05 },
-  { name: "House deposit", group: "Savings", type: "Pot", defaultPctOfIncome: 0.05 },
 ];
 
 type Selection = Record<string, { selected: boolean; amount: string }>;
@@ -267,7 +264,7 @@ export function FirstRunWizard() {
                 >
                   {overAllocated
                     ? `${formatGBP(Math.abs(remaining))} over income`
-                    : `${formatGBP(remaining)} left`}
+                    : `${formatGBP(remaining)} left to save`}
                 </span>
               </div>
               <div className="mt-2 h-1.5 rounded-full bg-surface-sunken overflow-hidden">

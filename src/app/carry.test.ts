@@ -80,14 +80,13 @@ describe("accepted overspend on a Limit category", () => {
 });
 
 describe("left to spend", () => {
-  it("equals the sum of Needs + Wants 'available' and drops by an unpaid Pot deficit", () => {
+  it("equals the sum of every category's 'available' and drops by an unpaid Pot deficit", () => {
     const s = state({
-      categories: [cat("pot", "Pot"), cat("lim", "Limit", "Needs"), cat("sav", "Pot", "Savings")],
+      categories: [cat("pot", "Pot"), cat("lim", "Limit", "Needs")],
       budgets: [
         { categoryId: "pot", month: M1, amount: 50 },
         { categoryId: "pot", month: M2, amount: 50 },
         { categoryId: "lim", month: M2, amount: 200 },
-        { categoryId: "sav", month: M2, amount: 100 },
       ],
       transactions: [
         { id: "1", categoryId: "pot", date: "2026-01-05", amount: 80 }, // Pot ends Jan at −30
@@ -97,12 +96,12 @@ describe("left to spend", () => {
       income: [{ month: M2, netAmount: 1000 }],
     });
     const summary = computeMonth(s, M2);
-    const b = monthBreakdown(s, summary);
+    const b = monthBreakdown(summary);
     expect(b.spendingCarry).toBe(-30);
     expect(b.leftToSpend).toBe(250 + -30 - 130); // 90
 
     const rows = categoryRows(s, { baseline: s.budgets, reallocations: [] }, summary, [], M2);
-    const sumAvailable = rows.filter((r) => r.group !== "Savings").reduce((t, r) => t + r.available, 0);
+    const sumAvailable = rows.reduce((t, r) => t + r.available, 0);
     expect(b.leftToSpend).toBe(sumAvailable);
   });
 });
@@ -110,7 +109,7 @@ describe("left to spend", () => {
 describe("archived categories", () => {
   it("are left out of a month with no activity but count when money moved through them", () => {
     const s = state({
-      categories: [cat("live", "Limit", "Needs"), cat("old", "Pot", "Savings", true)],
+      categories: [cat("live", "Limit", "Needs"), cat("old", "Pot", "Wants", true)],
       budgets: [
         { categoryId: "live", month: M1, amount: 500 },
         { categoryId: "old", month: M1, amount: 40 },
@@ -129,16 +128,16 @@ describe("archived categories", () => {
     expect(feb.categories.map((c) => c.categoryId)).toEqual(["live"]);
   });
 
-  it("keep the income identity: spending budget + savings allocated + not yet assigned = income", () => {
+  it("keep the income identity: budgeted + moved to savings + not yet assigned = income", () => {
     const s = state({
-      categories: [cat("live", "Limit", "Needs"), cat("old", "Pot", "Savings", true)],
+      categories: [cat("live", "Limit", "Needs"), cat("old", "Pot", "Wants", true)],
       budgets: [
         { categoryId: "live", month: M1, amount: 500 },
         { categoryId: "old", month: M1, amount: 40 },
       ],
       income: [{ month: M1, netAmount: 1000 }],
     });
-    const b = monthBreakdown(s, computeMonth(s, M1));
-    expect(b.spendingBudget + b.savingsAllocated + b.notYetAssigned).toBe(b.income);
+    const b = monthBreakdown(computeMonth(s, M1), 300);
+    expect(b.spendingBudget + b.movedToSavings + b.notYetAssigned).toBe(b.income);
   });
 });

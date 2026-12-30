@@ -5,7 +5,7 @@ import { coachPlan } from "../app/coach.js";
 import { categoryRows } from "../app/derived.js";
 import type { MonthBreakdown } from "../app/derived.js";
 import { useBudgetView } from "../app/effectiveBudget.js";
-import { setAsideSeries } from "../app/setAside.js";
+import { isSavingsAccount } from "../app/saved.js";
 import { currentMonth } from "../app/state.js";
 import { useAppStore } from "../app/store.js";
 import { formatGBP } from "../app/utils/money.js";
@@ -88,10 +88,7 @@ export function NextMoves({
   }, [planAhead, effective, source, acks, nextMonth, wealth.movements, today]);
 
   const liveAccounts = wealth.accounts.filter((a) => !a.archived);
-  const saving = useMemo(
-    () => (isNow && liveAccounts.length > 0 ? setAsideSeries(effective, wealth, month, month)[0] ?? null : null),
-    [isNow, liveAccounts.length, effective, wealth, month],
-  );
+  const hasSavingsAccounts = liveAccounts.some(isSavingsAccount);
 
   const lastCheckIn = wealth.snapshots.reduce<string | null>((a, s) => (!a || s.date > a ? s.date : a), null);
   const daysSinceCheckIn = useMemo(() => {
@@ -112,7 +109,17 @@ export function NextMoves({
       onClick: onSetIncome,
     });
   }
-  if (breakdown.notYetAssigned >= 1) {
+  if (breakdown.notYetAssigned >= 1 && hasSavingsAccounts) {
+    moves.push({
+      id: "assign",
+      tone: "--c-status-ok",
+      icon: icons.save,
+      title: `Give ${formatGBP(breakdown.notYetAssigned)} a job`,
+      detail: "Budget it, or pay yourself first: a transfer into a savings account counts as assigned.",
+      cta: "Move to savings",
+      onClick: () => openQuickAdd("transfer"),
+    });
+  } else if (breakdown.notYetAssigned >= 1) {
     moves.push({
       id: "assign",
       tone: "--c-accent",
@@ -131,20 +138,6 @@ export function NextMoves({
       detail: "Trim a budget so the plan adds up.",
       cta: "Fix",
       onClick: () => setScreen("budget"),
-    });
-  }
-  if (saving && saving.planned >= 1 && saving.setAside < saving.planned - 0.5) {
-    moves.push({
-      id: "pay-first",
-      tone: "--c-status-ok",
-      icon: icons.save,
-      title: "Pay yourself first",
-      detail:
-        saving.setAside < 0
-          ? `${formatGBP(saving.planned)} planned · ${formatGBP(-saving.setAside)} net taken out of savings so far`
-          : `${formatGBP(saving.planned)} planned · ${formatGBP(saving.setAside)} moved so far`,
-      cta: "Log transfer",
-      onClick: () => openQuickAdd("transfer"),
     });
   }
   if (planAhead && coachChanges !== null) {

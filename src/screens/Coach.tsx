@@ -5,7 +5,6 @@ import type { CoachRow } from "../app/coach.js";
 import { categoryRows } from "../app/derived.js";
 import { useBudgetView, linkedIncome } from "../app/effectiveBudget.js";
 import { detectRecurringSpend, detectRepeatSpends } from "../app/recurringSpend.js";
-import { setAsideSeries } from "../app/setAside.js";
 import { useAppStore } from "../app/store.js";
 import { formatGBP } from "../app/utils/money.js";
 import { addMonths, monthLabel, shortMonthLabel, todayIso } from "../app/utils/month.js";
@@ -22,9 +21,9 @@ const VERDICT_LABEL: Record<CoachRow["verdict"], string> = {
   unknown: "Too new to judge",
 };
 
-/** Budget coach, recurring payments and saved-vs-planned. Advice comes from `app/coach.ts` and friends. */
+/** Budget coach and recurring payments. Advice comes from `app/coach.ts` and friends. */
 export function CoachScreen() {
-  const { effective, source } = useBudgetView();
+  const { effective, source, movedToSavings } = useBudgetView();
   const acks = useAppStore((s) => s.overspendAcks);
   const wealth = useAppStore((s) => s.wealth);
   const setBudget = useAppStore((s) => s.setBudget);
@@ -56,29 +55,24 @@ export function CoachScreen() {
   const actionable = plan.rows.filter((r) => r.verdict === "raise" || r.verdict === "lower");
   const chosen = actionable.filter((r) => !skipped.has(r.categoryId));
   const overrides = useMemo(() => new Map(chosen.map((r) => [r.categoryId, r.suggested])), [chosen]);
-  const before = coachFit(targetIncome, rows, new Map());
-  const after = coachFit(incomeToUse, rows, overrides);
+  const moved = movedToSavings.get(targetMonth) ?? 0;
+  const before = coachFit(targetIncome, rows, new Map(), moved);
+  const after = coachFit(incomeToUse, rows, overrides, moved);
 
   const recurring = useMemo(
     () =>
-      detectRecurringSpend(effective.transactions, effective.categories, today).sort(
+      detectRecurringSpend(effective.transactions, today).sort(
         (a, b) => Number(b.active) - Number(a.active) || b.perYear - a.perYear,
       ),
-    [effective.transactions, effective.categories, today],
+    [effective.transactions, today],
   );
   const repeats = useMemo(
-    () => detectRepeatSpends(effective.transactions, effective.categories, recurring).slice(0, 5),
-    [effective.transactions, effective.categories, recurring],
+    () => detectRepeatSpends(effective.transactions, recurring).slice(0, 5),
+    [effective.transactions, recurring],
   );
   const names = new Map(effective.categories.map((c) => [c.id, c.name]));
   const recurringYear = recurring.filter((r) => r.active).reduce((s, r) => s + r.perYear, 0);
 
-  const saved = useMemo(
-    () => setAsideSeries(effective, wealth, addMonths(thisMonth, -5), thisMonth),
-    [effective, wealth, thisMonth],
-  );
-  const hasTransfers = saved.some((m) => m.setAside !== 0);
-  const firstTracked = saved.findIndex((m) => m.setAside !== 0);
 
   function apply() {
     const before = useAppStore.getState();
@@ -223,7 +217,7 @@ export function CoachScreen() {
                   {gbp0(after.spending)}
                   {after.spending !== before.spending && <span className="text-ink-muted"> (was {gbp0(before.spending)})</span>}
                 </dd>
-                <dt className="text-ink-muted">Savings budgets</dt>
+                <dt className="text-ink-muted">Moved to savings</dt>
                 <dd className="text-right">{gbp0(after.savings)}</dd>
                 <dt className="font-medium text-ink">Left to assign</dt>
                 <dd className={`text-right font-semibold ${after.unassigned < 0 ? "text-status-over" : "text-status-ok"}`}>
@@ -232,13 +226,13 @@ export function CoachScreen() {
               </dl>
               {after.unassigned < 0 && (
                 <p className="mt-2 text-[12px]/4 text-status-over text-pretty">
-                  These budgets add up to more than your income. Something has to give: free up a Want, or lower what you
-                  plan to save.
+                  These budgets add up to more than your income. Something has to give: free up a Want, or move less into
+                  savings.
                 </p>
               )}
               {after.unassigned > 0 && (
                 <p className="mt-2 text-[12px]/4 text-ink-muted text-pretty">
-                  Money without a job tends to get spent. Pay yourself first: give it to a Savings category.
+                  Money without a job tends to get spent. Pay yourself first: move it into a savings account.
                 </p>
               )}
             </div>
@@ -305,39 +299,6 @@ export function CoachScreen() {
         )}
       </section>
 
-      <section className="dashboard-band">
-        <h2 className="section-title">Planned vs actually saved</h2>
-        <p className="section-sub text-pretty">
-          Savings budgets show your intention. This counts money that actually moved from current accounts into savings,
-          investments or pensions (net of what you took back out).
-        </p>
-        {!hasTransfers ? (
-          <p className="mt-3 text-sm/5 text-ink-soft text-pretty">
-            No transfers into savings or investments logged yet. Record each one as a Transfer so this can show the real
-            number.
-          </p>
-        ) : (
-          <ul role="list" className="mt-3 divide-y divide-ink/10">
-            {saved.map((m, i) => (
-              <li key={m.month} className="py-3">
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="text-[15px] font-medium text-ink">{monthLabel(m.month)}</p>
-                  {i < firstTracked ? (
-                    <p className="text-[13px] text-ink-muted">No transfers logged</p>
-                  ) : (
-                    <p className="text-[15px] font-semibold stat-num">{signed(m.setAside)}</p>
-                  )}
-                </div>
-                <p className="text-[12px]/4 text-ink-muted stat-num">
-                  Planned {gbp0(m.planned)}
-                  {i >= firstTracked && m.invested !== 0 ? ` · of which invested ${signed(m.invested)}` : ""}
-                  {i >= firstTracked && m.setAside < 0 ? " · more came out than went in" : ""}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </div>
   );
 }

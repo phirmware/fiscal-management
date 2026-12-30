@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Personal budgeting app — Phase 2 MVP: UI on top of the frozen engine.",
+  "description": "Personal budgeting app \u2014 Phase 2 MVP: UI on top of the frozen engine.",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "demo": "tsx src/demo.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.2",
@@ -21,6 +22,7 @@
     "zustand": "^4.5.4"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/container-queries": "^0.1.1",
     "@types/node": "^20.11.30",
     "@types/react": "^18.3.3",

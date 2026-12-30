@@ -21,7 +21,7 @@ import { parseMoneyInput } from "../app/utils/money.js";
 import { monthLabel } from "../app/utils/month.js";
 
 export function BudgetScreen() {
-  const { effective, source } = useBudgetView();
+  const { effective, source, movedToSavings } = useBudgetView();
   const acks = useAppStore((s) => s.overspendAcks);
   const month = useAppStore((s) => s.ui.selectedMonth);
   const addCategory = useAppStore((s) => s.addCategory);
@@ -34,10 +34,8 @@ export function BudgetScreen() {
     () => categoryRows(effective, source, monthSummary, acks, month),
     [effective, source, monthSummary, acks, month],
   );
-  const breakdown = useMemo(
-    () => monthBreakdown(effective, monthSummary),
-    [effective, monthSummary],
-  );
+  const moved = movedToSavings.get(month) ?? 0;
+  const breakdown = useMemo(() => monthBreakdown(monthSummary, moved), [monthSummary, moved]);
   const spend = spendStatus(breakdown);
   const unresolved = unresolvedOverspends(rows);
   const releases = useMemo(
@@ -58,7 +56,7 @@ export function BudgetScreen() {
     };
   }
 
-  const byGroup: Record<Group, CategoryRowData[]> = { Needs: [], Wants: [], Savings: [] };
+  const byGroup: Record<Group, CategoryRowData[]> = { Needs: [], Wants: [] };
   for (const r of rows) byGroup[r.group].push(r);
 
   return (
@@ -74,15 +72,15 @@ export function BudgetScreen() {
           <div className="mt-3">
             <h2
               className={`text-display-xl stat-num ${
-                monthSummary.unallocated < 0 ? "text-status-over" : "text-balance-gradient"
+                breakdown.notYetAssigned < 0 ? "text-status-over" : "text-balance-gradient"
               }`}
             >
-              <AnimatedGBP value={monthSummary.unallocated} />
+              <AnimatedGBP value={breakdown.notYetAssigned} />
             </h2>
           </div>
           <p className="mt-2 text-[13px]/5 text-ink-muted stat-num">
             {formatGBP(monthSummary.income)} income · {formatGBP(monthSummary.totalBudgeted)} budgeted
-            {breakdown.savingsAllocated > 0 && <> (incl. {formatGBP(breakdown.savingsAllocated)} savings)</>}
+            {breakdown.movedToSavings > 0 && <> · {formatGBP(breakdown.movedToSavings)} moved to savings</>}
           </p>
           <StatTiles
             className="mt-5"
@@ -167,10 +165,9 @@ export function BudgetScreen() {
 
       {unresolved.length > 0 && <OverspendPrompt rows={unresolved} month={month} />}
 
-      {(["Needs", "Wants", "Savings"] as const).map((g, gi) => {
+      {(["Needs", "Wants"] as const).map((g, gi) => {
         if (byGroup[g].length === 0) return null;
-        const groupVar =
-          g === "Needs" ? "--c-group-needs" : g === "Wants" ? "--c-group-wants" : "--c-group-savings";
+        const groupVar = g === "Needs" ? "--c-group-needs" : "--c-group-wants";
         const groupTotal = roundMoney(byGroup[g].reduce((s, r) => s + r.spent, 0));
         const groupBudgeted = roundMoney(byGroup[g].reduce((s, r) => s + r.budgeted, 0));
         const usedPct =
@@ -206,7 +203,7 @@ export function BudgetScreen() {
                     className="text-[11px] font-semibold mt-0.5"
                     style={{ color: `rgb(var(${groupVar}))` }}
                   >
-                    {sharePct}% {g === "Savings" ? "moved" : "used"}
+                    {sharePct}% used
                   </div>
                 )}
               </div>
@@ -357,7 +354,7 @@ function AddCategoryModal({
           <span className="block text-[13px] font-medium text-ink-soft mb-1.5">Group</span>
           <Segmented
             value={group}
-            options={["Needs", "Wants", "Savings"]}
+            options={["Needs", "Wants"]}
             onChange={(v) => setGroup(v as Group)}
           />
         </div>

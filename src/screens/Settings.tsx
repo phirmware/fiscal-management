@@ -138,6 +138,11 @@ export function SettingsScreen() {
         <p className="text-[11px] text-ink-muted mt-2 leading-snug">
           Ocean, Forest, Plum and Espresso are tinted dark themes. Liquid is a glassy dark variant with vivid colour bleed — best on OLED screens.
         </p>
+        <p className="text-[11px] text-ink-muted mt-1 leading-snug">
+          On iPhone the Home Screen icon takes the theme's colours when you add the app. To update it, export a backup
+          below first (iOS deletes a Home Screen app's data when you remove it), then remove the app, add it again from
+          Safari (Share → Add to Home Screen) and import the backup.
+        </p>
       </section>
 
       <ProfileSection />
@@ -176,8 +181,8 @@ export function SettingsScreen() {
                       {c.archived ? "Archived" : activeType}
                     </span>
                   </div>
-                  <div className="mt-3 seg grid-cols-3">
-                    {(["Needs", "Wants", "Savings"] as const).map((g) => {
+                  <div className="mt-3 seg grid-cols-2">
+                    {(["Needs", "Wants"] as const).map((g) => {
                       const active = c.group === g;
                       return (
                         <button

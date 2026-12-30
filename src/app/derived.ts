@@ -1,5 +1,3 @@
-import { computeMonth, createMonthCache } from "../engine.js";
-import type { CategoryMonthCache } from "../engine.js";
 import type {
   BudgetState,
   Category,
@@ -11,26 +9,23 @@ import type {
 import type { BudgetSource } from "./effectiveBudget.js";
 import type { OverspendAck } from "./state.js";
 import { isAcked } from "./state.js";
-import { nextMonth } from "./utils/month.js";
 import { roundMoney } from "./utils/money.js";
 
 export type StatusBucket = "ok" | "close" | "full" | "over" | "empty";
 
 export interface MonthBreakdown {
   income: number;
-  /** Budget for Needs + Wants categories only. */
+  /** Σ budgeted across every category this month. */
   spendingBudget: number;
-  /** Σ spent across Needs + Wants categories this month. */
+  /** Σ spent across every category this month. */
   spendingSpent: number;
   /** Balances carried in from earlier months (Pot surplus +, any unpaid deficit −). */
   spendingCarry: number;
-  /** spendingBudget + spendingCarry − spendingSpent. Equals Σ "available" over Needs + Wants rows. */
+  /** spendingBudget + spendingCarry − spendingSpent. Equals Σ "available" over all rows. */
   leftToSpend: number;
-  /** Sum of budgets for Savings-tagged categories. */
-  savingsAllocated: number;
-  /** Net savings activity this month: Σ (budgeted − spent) for Savings categories. */
-  savingsThisMonth: number;
-  /** Income minus the full budgeted total. Equals engine.unallocated. */
+  /** Money moved into savings accounts for this budget month. */
+  movedToSavings: number;
+  /** Income − budgeted − moved to savings. */
   notYetAssigned: number;
 }
 
@@ -85,142 +80,37 @@ export interface PrefillResult {
   sourceMonth: Month | null;
 }
 
-export function notYetAssigned(monthSummary: MonthSummary): number {
-  // Savings now lives in categories, so the budgeted total already accounts
-  // for it — no extra subtraction needed beyond engine.unallocated.
-  return roundMoney(monthSummary.unallocated);
+/**
+ * Income with no job yet: income − everything budgeted − money moved into
+ * savings accounts for the month. Saving happens in Wealth accounts, so
+ * moving the rest of your pay there gives it a job just like a budget does.
+ */
+export function notYetAssigned(monthSummary: MonthSummary, movedToSavings = 0): number {
+  return roundMoney(monthSummary.unallocated - movedToSavings);
 }
 
-export function savingsCategoryIds(state: BudgetState): Set<string> {
-  const ids = new Set<string>();
-  for (const c of state.categories) {
-    if (c.group === "Savings") ids.add(c.id);
-  }
-  return ids;
-}
-
-/** Σ budgeted for Savings-tagged categories (planning intent). */
-export function savingsAllocated(state: BudgetState, monthSummary: MonthSummary): number {
-  const ids = savingsCategoryIds(state);
+function sumRows(monthSummary: MonthSummary, pick: (r: CategoryMonthResult) => number): number {
   let total = 0;
-  for (const r of monthSummary.categories) {
-    if (ids.has(r.categoryId)) total += r.budgeted;
-  }
+  for (const r of monthSummary.categories) total += pick(r);
   return roundMoney(total);
 }
 
 /**
- * Per-category savings amount for the month: max(budgeted, spent).
- *
- * This covers both workflows users have:
- *  - Set a budget and don't log a transaction (budget is the savings amount).
- *  - Log a transaction as the deposit (no budget needed).
- *  - Do both — no double-counting.
- *
- * The downside is that a legitimate large withdrawal (spent ≫ budget) is
- * read as "deposited the larger amount", but that's an unusual case for
- * Savings categories and the Pot's `available` still tells the true story.
+ * `movedToSavings` is money moved into savings accounts for the month (see
+ * `app/saved.ts`); the budget engine itself never sees it.
  */
-export function savingsThisMonth(state: BudgetState, monthSummary: MonthSummary): number {
-  const ids = savingsCategoryIds(state);
-  let total = 0;
-  for (const r of monthSummary.categories) {
-    if (ids.has(r.categoryId)) total += Math.max(r.budgeted, r.spent);
-  }
-  return roundMoney(total);
-}
-
-function earliestRelevantMonth(state: BudgetState, ids: Set<string>): Month | null {
-  let earliest: Month | null = null;
-  const consider = (m: Month) => {
-    if (!earliest || m < earliest) earliest = m;
-  };
-  for (const b of state.budgets) if (ids.has(b.categoryId)) consider(b.month);
-  for (const t of state.transactions) if (ids.has(t.categoryId)) consider(t.date.slice(0, 7));
-  for (const c of state.categories) {
-    if (!ids.has(c.id)) continue;
-    const first = c.typeSegments[0];
-    if (first) consider(first.fromMonth);
-  }
-  return earliest;
-}
-
-/** First month that has any savings-related record — the natural start of the savings story. */
-export function earliestSavingsMonth(state: BudgetState): Month | null {
-  const ids = savingsCategoryIds(state);
-  if (ids.size === 0) return null;
-  return earliestRelevantMonth(state, ids);
-}
-
-/** Cumulative savings from inception through (and including) `throughMonth`. */
-export function cumulativeSavings(
-  state: BudgetState,
-  throughMonth: Month,
-  cache: CategoryMonthCache = createMonthCache(),
-): number {
-  const ids = savingsCategoryIds(state);
-  if (ids.size === 0) return 0;
-  const earliest = earliestRelevantMonth(state, ids);
-  if (!earliest || earliest > throughMonth) return 0;
-  let total = 0;
-  let m: Month = earliest;
-  while (m <= throughMonth) {
-    total += savingsThisMonth(state, computeMonth(state, m, cache));
-    if (m === throughMonth) break;
-    m = nextMonth(m);
-  }
-  return roundMoney(total);
-}
-
-/**
- * Σ spent across Needs + Wants categories this month.
- *
- * Excludes Savings categories: a "deposit" or "withdrawal" against a savings pot
- * isn't day-to-day spend, so it shouldn't reduce the "left to spend" figure.
- */
-function spendingSpent(state: BudgetState, monthSummary: MonthSummary): number {
-  const savingsIds = savingsCategoryIds(state);
-  let total = 0;
-  for (const r of monthSummary.categories) {
-    if (savingsIds.has(r.categoryId)) continue;
-    total += r.spent;
-  }
-  return roundMoney(total);
-}
-
-/**
- * Σ balances brought in from earlier months across Needs + Wants categories:
- * Pot surpluses add to what you can spend, and any deficit (an overspent Pot,
- * or a Limit overspend you accepted) takes away from it until it's paid off.
- */
-function spendingCarry(state: BudgetState, monthSummary: MonthSummary): number {
-  const savingsIds = savingsCategoryIds(state);
-  let total = 0;
-  for (const r of monthSummary.categories) {
-    if (savingsIds.has(r.categoryId)) continue;
-    total += r.carryIn;
-  }
-  return roundMoney(total);
-}
-
-export function monthBreakdown(
-  state: BudgetState,
-  monthSummary: MonthSummary,
-): MonthBreakdown {
-  const allocated = savingsAllocated(state, monthSummary);
-  const net = savingsThisMonth(state, monthSummary);
-  const spendBudget = roundMoney(monthSummary.totalBudgeted - allocated);
-  const spent = spendingSpent(state, monthSummary);
-  const carry = spendingCarry(state, monthSummary);
+export function monthBreakdown(monthSummary: MonthSummary, movedToSavings = 0): MonthBreakdown {
+  const budget = roundMoney(monthSummary.totalBudgeted);
+  const spent = sumRows(monthSummary, (r) => r.spent);
+  const carry = sumRows(monthSummary, (r) => r.carryIn);
   return {
     income: roundMoney(monthSummary.income),
-    spendingBudget: spendBudget,
+    spendingBudget: budget,
     spendingSpent: spent,
     spendingCarry: carry,
-    leftToSpend: roundMoney(spendBudget + carry - spent),
-    savingsAllocated: allocated,
-    savingsThisMonth: net,
-    notYetAssigned: notYetAssigned(monthSummary),
+    leftToSpend: roundMoney(budget + carry - spent),
+    movedToSavings: roundMoney(movedToSavings),
+    notYetAssigned: notYetAssigned(monthSummary, movedToSavings),
   };
 }
 
@@ -359,9 +249,11 @@ export function unresolvedOverspends(rows: CategoryRow[]): OverspendRow[] {
   return overspends(rows).filter((r) => !r.acknowledged);
 }
 
+/** Needs/Wants spending, plus `saved` (net money moved into savings accounts). */
 export function groupTotals(
   state: BudgetState,
   monthSummary: MonthSummary,
+  saved = 0,
 ): GroupTotals {
   const byId = new Map<string, Category>();
   for (const c of state.categories) byId.set(c.id, c);
@@ -377,8 +269,7 @@ export function groupTotals(
   return {
     needs: roundMoney(needs),
     wants: roundMoney(wants),
-    // Savings actual = net savings activity from Savings categories.
-    savings: roundMoney(Math.max(0, savingsThisMonth(state, monthSummary))),
+    savings: roundMoney(Math.max(0, saved)),
   };
 }
 

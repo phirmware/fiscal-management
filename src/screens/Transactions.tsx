@@ -590,7 +590,6 @@ function MovementAvatar({ kind }: { kind: "income" | "transfer" | "expense" | "m
 const GROUP_VAR: Record<string, string> = {
   Needs: "--c-group-needs",
   Wants: "--c-group-wants",
-  Savings: "--c-group-savings",
 };
 
 function categoryInitials(name: string): string {

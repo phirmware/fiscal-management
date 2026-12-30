@@ -43,7 +43,10 @@ export function normaliseAppState(input: unknown): AppState {
   return {
     version: APP_STATE_VERSION,
     budget: {
-      categories: budget.categories ?? [],
+      // Saving now happens in Wealth accounts; older "Savings" categories become ordinary ones.
+      categories: (budget.categories ?? []).map((c) =>
+        (c.group as string) === "Savings" ? { ...c, group: "Wants" as const } : c,
+      ),
       budgets: budget.budgets ?? [],
       transactions: budget.transactions ?? [],
       savingsAccounts: budget.savingsAccounts ?? [],
