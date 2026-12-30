@@ -1,9 +1,11 @@
 import { useRef, useState } from "react";
-import { resolveType } from "../engine.js";
+import { computeCategoryMonth, resolveType } from "../engine.js";
 import { useAppStore } from "../app/store.js";
+import { useBudgetView } from "../app/effectiveBudget.js";
+import { LocalDataImport } from "../components/LocalDataImport.js";
 import { Modal } from "../components/Modal.js";
 import { showToast } from "../components/Toast.js";
-import { parseMoneyInput } from "../app/utils/money.js";
+import { formatGBP, parseMoneyInput } from "../app/utils/money.js";
 import { monthLabel } from "../app/utils/month.js";
 import type { CategoryType } from "../types.js";
 import type { ThemePreference } from "../app/state.js";
@@ -37,6 +39,19 @@ export function SettingsScreen() {
   const [importText, setImportText] = useState("");
   const [importError, setImportError] = useState<string | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
+  const { effective } = useBudgetView();
+  const [archiveFor, setArchiveFor] = useState<{ id: string; name: string; balance: number } | null>(null);
+
+  function requestArchive(id: string, name: string) {
+    // A balance left in a category stops being budgeted the moment it's archived.
+    const balance = computeCategoryMonth(effective, id, month).available;
+    if (balance === 0) {
+      archiveCategory(id, true);
+      showToast(`${name} archived`);
+    } else {
+      setArchiveFor({ id, name, balance });
+    }
+  }
   const [convertFor, setConvertFor] = useState<{
     id: string;
     name: string;
@@ -196,8 +211,12 @@ export function SettingsScreen() {
                       type="button"
                       className="btn-ghost btn-sm"
                       onClick={() => {
-                        archiveCategory(c.id, !c.archived);
-                        showToast(c.archived ? `${c.name} restored` : `${c.name} archived`);
+                        if (c.archived) {
+                          archiveCategory(c.id, false);
+                          showToast(`${c.name} restored`);
+                        } else {
+                          requestArchive(c.id, c.name);
+                        }
                       }}
                     >
                       {c.archived ? "Unarchive" : "Archive"}
@@ -242,6 +261,9 @@ export function SettingsScreen() {
               e.target.value = "";
             }}
           />
+        </div>
+        <div className="mt-3 empty:hidden">
+          <LocalDataImport />
         </div>
       </section>
 
@@ -327,6 +349,44 @@ export function SettingsScreen() {
                 : "The category starts accumulating: whatever is left each month rolls into the next."}
             </p>
           </div>
+        )}
+      </Modal>
+
+      <Modal
+        open={!!archiveFor}
+        onClose={() => setArchiveFor(null)}
+        title={archiveFor ? `Archive ${archiveFor.name}?` : "Archive category"}
+        footer={
+          <>
+            <button type="button" className="btn-ghost" onClick={() => setArchiveFor(null)}>
+              Keep it
+            </button>
+            <button
+              type="button"
+              className="btn-danger"
+              onClick={() => {
+                if (archiveFor) {
+                  archiveCategory(archiveFor.id, true);
+                  showToast(`${archiveFor.name} archived`);
+                }
+                setArchiveFor(null);
+              }}
+            >
+              Archive anyway
+            </button>
+          </>
+        }
+      >
+        {archiveFor && (
+          <p className="text-sm leading-relaxed">
+            {archiveFor.name} {archiveFor.balance > 0 ? "still holds" : "is overspent by"}{" "}
+            <strong>{formatGBP(Math.abs(archiveFor.balance))}</strong> in {monthLabel(month)}.
+            Once archived that balance drops out of your budget.{" "}
+            {archiveFor.balance > 0
+              ? "Move it to another category first (add an entry → Move) so it stays assigned."
+              : "Cover it first so the deficit isn't lost."}{" "}
+            Months where money already moved through it keep counting.
+          </p>
         )}
       </Modal>
 

@@ -46,8 +46,8 @@ export function OverspendPrompt({ rows, month }: OverspendPromptProps) {
               : `${rows.length} categories are over budget this month.`}
           </h2>
           <p className="text-[12px] text-ink-soft mt-1 leading-snug">
-            Reallocate from another category, cover from unallocated, or accept the overspend
-            to dismiss this prompt.
+            Reallocate from another category, cover from unallocated, or accept the overspend —
+            accepted deficits carry into next month and reduce what you can spend until paid off.
           </p>
         </div>
       </div>

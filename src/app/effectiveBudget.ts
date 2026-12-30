@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { BudgetState, IncomeEntry, Month, MonthlyBudget } from "../types.js";
-import type { BudgetMove, BudgetReallocation, IncomeMovement, Movement } from "./state.js";
+import type { BudgetMove, BudgetReallocation, IncomeMovement, Movement, OverspendAck } from "./state.js";
 import { allReallocations } from "./state.js";
 import { useAppStore } from "./store.js";
 import { roundMoney } from "./utils/money.js";
@@ -78,11 +78,13 @@ export function makeEffectiveBudget(
   reallocations: BudgetReallocation[],
   movements: Movement[] = [],
   moves: BudgetMove[] = [],
+  acks: OverspendAck[] = [],
 ): BudgetState {
   return {
     ...baseline,
     budgets: mergeBudgets(baseline.budgets, allReallocations(reallocations, moves)),
     income: mergeIncome(baseline.income, movements),
+    overspendCarries: acks,
   };
 }
 
@@ -91,14 +93,15 @@ export function useBudgetView(): BudgetView {
   const reallocations = useAppStore((s) => s.reallocations);
   const movements = useAppStore((s) => s.wealth.movements);
   const moves = useAppStore((s) => s.wealth.moves);
+  const acks = useAppStore((s) => s.overspendAcks);
   return useMemo(() => {
     const all = allReallocations(reallocations, moves);
-    const effective = makeEffectiveBudget(baseline, reallocations, movements, moves);
+    const effective = makeEffectiveBudget(baseline, reallocations, movements, moves, acks);
     return {
       baselineBudgets: baseline.budgets,
       reallocations: all,
       source: { baseline: baseline.budgets, reallocations: all },
       effective,
     };
-  }, [baseline, reallocations, movements, moves]);
+  }, [baseline, reallocations, movements, moves, acks]);
 }

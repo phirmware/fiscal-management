@@ -22,7 +22,9 @@ export interface MonthBreakdown {
   spendingBudget: number;
   /** Σ spent across Needs + Wants categories this month. */
   spendingSpent: number;
-  /** spendingBudget − spendingSpent. Can go negative if you've overshot. */
+  /** Balances carried in from earlier months (Pot surplus +, any unpaid deficit −). */
+  spendingCarry: number;
+  /** spendingBudget + spendingCarry − spendingSpent. Equals Σ "available" over Needs + Wants rows. */
   leftToSpend: number;
   /** Sum of budgets for Savings-tagged categories. */
   savingsAllocated: number;
@@ -74,6 +76,8 @@ export interface CategoryRow {
    * fixes, category moves). `budgeted − adjustment` is the planned budget.
    */
   adjustment: number;
+  /** Archived categories only appear in months where money was budgeted into or spent from them. */
+  archived: boolean;
 }
 
 export interface PrefillResult {
@@ -184,6 +188,21 @@ function spendingSpent(state: BudgetState, monthSummary: MonthSummary): number {
   return roundMoney(total);
 }
 
+/**
+ * Σ balances brought in from earlier months across Needs + Wants categories:
+ * Pot surpluses add to what you can spend, and any deficit (an overspent Pot,
+ * or a Limit overspend you accepted) takes away from it until it's paid off.
+ */
+function spendingCarry(state: BudgetState, monthSummary: MonthSummary): number {
+  const savingsIds = savingsCategoryIds(state);
+  let total = 0;
+  for (const r of monthSummary.categories) {
+    if (savingsIds.has(r.categoryId)) continue;
+    total += r.carryIn;
+  }
+  return roundMoney(total);
+}
+
 export function monthBreakdown(
   state: BudgetState,
   monthSummary: MonthSummary,
@@ -192,11 +211,13 @@ export function monthBreakdown(
   const net = savingsThisMonth(state, monthSummary);
   const spendBudget = roundMoney(monthSummary.totalBudgeted - allocated);
   const spent = spendingSpent(state, monthSummary);
+  const carry = spendingCarry(state, monthSummary);
   return {
     income: roundMoney(monthSummary.income),
     spendingBudget: spendBudget,
     spendingSpent: spent,
-    leftToSpend: roundMoney(spendBudget - spent),
+    spendingCarry: carry,
+    leftToSpend: roundMoney(spendBudget + carry - spent),
     savingsAllocated: allocated,
     savingsThisMonth: net,
     notYetAssigned: notYetAssigned(monthSummary),
@@ -291,11 +312,7 @@ export function categoryRows(
 
     const prefill = findPrefillBudget(source, r.categoryId, month);
     const displayBudgeted = roundMoney(prefill ? prefill.amount : r.budgeted);
-    const displayAvailable = roundMoney(
-      r.type === "Pot"
-        ? r.carryIn + displayBudgeted - r.spent
-        : displayBudgeted - r.spent,
-    );
+    const displayAvailable = roundMoney(r.carryIn + displayBudgeted - r.spent);
     const status = categoryStatus({
       budgeted: displayBudgeted,
       spent: roundMoney(r.spent),
@@ -317,6 +334,7 @@ export function categoryRows(
       acknowledged: isAcked(acks, r.categoryId, month),
       prefillSourceMonth: prefill?.sourceMonth ?? null,
       adjustment: prefill ? 0 : adjustmentFor(source, r.categoryId, month),
+      archived: cat.archived,
     });
   }
   return rows;
@@ -387,7 +405,7 @@ export function reallocationDonors(
   const donors: DonorCandidate[] = [];
   for (const r of rows) {
     const available = roundMoney(r.available);
-    if (r.categoryId === exceptCategoryId) continue;
+    if (r.categoryId === exceptCategoryId || r.archived) continue;
     if (available < minAvailable) continue;
     donors.push({
       categoryId: r.categoryId,

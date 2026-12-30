@@ -57,6 +57,16 @@ export interface IncomeEntry {
   netAmount: number;
 }
 
+/**
+ * An accepted overspend: the deficit a category closed this month with rolls
+ * into the next month (and keeps rolling while it stays negative). Pots do
+ * this by nature; this makes Limit categories do it too, once accepted.
+ */
+export interface OverspendCarry {
+  categoryId: string;
+  month: Month;
+}
+
 export interface BudgetState {
   categories: Category[];
   budgets: MonthlyBudget[];
@@ -64,6 +74,8 @@ export interface BudgetState {
   savingsAccounts: SavingsAccount[];
   savingsEntries: SavingsEntry[];
   income: IncomeEntry[];
+  /** Optional: accepted overspends that roll forward (see OverspendCarry). */
+  overspendCarries?: OverspendCarry[];
 }
 
 export interface CategoryMonthResult {

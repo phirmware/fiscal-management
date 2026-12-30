@@ -3,6 +3,7 @@ import { useAppStore } from "../app/store.js";
 import { currentMonth } from "../app/state.js";
 import { formatGBP, parseMoneyInput, roundMoney } from "../app/utils/money.js";
 import { monthLabel } from "../app/utils/month.js";
+import { LocalDataImport } from "../components/LocalDataImport.js";
 import { showToast } from "../components/Toast.js";
 import type { CategoryType, Group } from "../types.js";
 
@@ -111,6 +112,8 @@ export function FirstRunWizard() {
             Two quick steps. Everything stays on this device — no account, no sync, ever.
           </p>
         </header>
+
+        <LocalDataImport />
 
         <section className="card-hero p-6">
           <div className="flex items-baseline gap-3">

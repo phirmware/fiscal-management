@@ -227,6 +227,7 @@ export function HomeScreen() {
           leftToSpend={breakdown.leftToSpend}
           spendingBudget={breakdown.spendingBudget}
           spendingSpent={breakdown.spendingSpent}
+          spendingCarry={breakdown.spendingCarry}
         />
       </div>
 
@@ -425,16 +426,19 @@ function LeftToSpendCard({
   leftToSpend,
   spendingBudget,
   spendingSpent,
+  spendingCarry,
 }: {
   leftToSpend: number;
   spendingBudget: number;
   spendingSpent: number;
+  spendingCarry: number;
 }) {
   // Don't render if there's no Needs/Wants budget to speak of.
   if (spendingBudget <= 0 && spendingSpent <= 0) return null;
 
+  const reference = spendingBudget + spendingCarry;
   const usedFraction =
-    spendingBudget > 0 ? spendingSpent / spendingBudget : spendingSpent > 0 ? 1.1 : 0;
+    reference > 0 ? spendingSpent / reference : spendingSpent > 0 ? 1.1 : 0;
   const fillPct = Math.min(100, Math.max(0, usedFraction * 100));
   const isOver = leftToSpend < 0;
   const isFull = !isOver && usedFraction >= 1;
@@ -461,7 +465,8 @@ function LeftToSpendCard({
         <div className="min-w-0">
           <div className="section-eyebrow">Left to spend this month</div>
           <p className="text-[11px] text-ink-muted mt-1 leading-snug">
-            Needs + Wants budgets, minus what you've spent.
+            Needs + Wants budgets, plus or minus what's carried from earlier months, minus what
+            you've spent.
           </p>
         </div>
         <span
@@ -485,12 +490,21 @@ function LeftToSpendCard({
           value={leftToSpend}
           className={`text-display-xl stat-num ${isOver ? "text-status-over" : "text-ink"}`}
         />
-        {spendingBudget > 0 && (
+        {reference > 0 && (
           <span className="text-[12px] text-ink-muted stat-num">
-            of {formatGBP(spendingBudget)}
+            of {formatGBP(reference)}
           </span>
         )}
       </div>
+      {spendingCarry !== 0 && (
+        <p className="mt-1 text-[12px] text-ink-muted stat-num">
+          {formatGBP(spendingBudget)} budget {spendingCarry < 0 ? "−" : "+"}{" "}
+          <span className={spendingCarry < 0 ? "text-status-over font-semibold" : "font-semibold text-ink"}>
+            {formatGBP(Math.abs(spendingCarry))}
+          </span>{" "}
+          {spendingCarry < 0 ? "unpaid overspend carried in" : "carried in from Pots"}
+        </p>
+      )}
 
       <div
         className="mt-4 relative h-2.5 rounded-full bg-surface-sunken overflow-hidden"

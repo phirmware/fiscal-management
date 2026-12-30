@@ -718,6 +718,8 @@ export interface HealthInput {
   budget: BudgetState;
   month: Month;
   today: IsoDate;
+  /** Yearly spending to size the financial-independence pot on. Defaults to 12× the last three months' average. */
+  fiAnnualSpend?: number;
 }
 
 export interface HealthReport {
@@ -756,7 +758,7 @@ const STATUS_POINTS: Record<MetricStatus, number | null> = {
   good: 100, ok: 70, warn: 40, bad: 10, neutral: null, na: null,
 };
 
-export function healthReport({ wealth, budget, month, today }: HealthInput): HealthReport {
+export function healthReport({ wealth, budget, month, today, fiAnnualSpend }: HealthInput): HealthReport {
   // Never count future-dated entries: the current month is "as of today".
   const asOf = monthEnd(month) < today ? monthEnd(month) : today;
   const ledger = buildLedger(wealth, budget.transactions);
@@ -1074,7 +1076,7 @@ export function healthReport({ wealth, budget, month, today }: HealthInput): Hea
   // 9. Financial independence progress (4% rule)
   if (monthlySpending > 0 && hasAccounts) {
     const invested = retirement;
-    const fiNumber = monthlySpending * 12 * 25;
+    const fiNumber = (fiAnnualSpend && fiAnnualSpend > 0 ? fiAnnualSpend : monthlySpending * 12) * 25;
     metrics.push({
       id: "fi",
       label: "Financial independence",

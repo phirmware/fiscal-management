@@ -54,7 +54,7 @@ export function CategoryRow({ row, month, onResolveOverspend }: Props) {
   const [draft, setDraft] = useState<string>("");
 
   const isPrefilled = row.prefillSourceMonth !== null;
-  const reference = row.type === "Pot" ? row.budgeted + row.carryIn : row.budgeted;
+  const reference = Math.max(0, row.budgeted + row.carryIn);
   const rawUsedPct = reference <= 0 ? (row.spent > 0 ? 100 : 0) : (row.spent / reference) * 100;
   const usedPct = Math.min(100, rawUsedPct);
   const groupSpine = GROUP_BG[row.group] ?? "bg-ink-faint";
@@ -90,6 +90,11 @@ export function CategoryRow({ row, month, onResolveOverspend }: Props) {
                 {row.name}
               </h3>
               <span className="text-[11px] text-ink-muted whitespace-nowrap">{row.type}</span>
+              {row.archived && (
+                <span className="pill bg-surface-sunken text-ink-muted" title="Archived — shown because money moved through it this month">
+                  archived
+                </span>
+              )}
             </div>
             <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span
@@ -197,14 +202,18 @@ export function CategoryRow({ row, month, onResolveOverspend }: Props) {
             )}
           </div>
           <div className="flex flex-wrap justify-end gap-1.5">
-            {row.type === "Pot" && row.carryIn !== 0 && (
+            {row.carryIn !== 0 && (
               <span
                 className={`pill ${
                   row.carryIn > 0
                     ? "bg-status-okSoft text-status-ok"
                     : "bg-status-overSoft text-status-over"
                 }`}
-                title="Carried in from previous month"
+                title={
+                  row.carryIn > 0
+                    ? "Carried in from previous months"
+                    : "Unpaid overspend carried in from previous months — it comes off what you can spend until paid off"
+                }
               >
                 {row.carryIn > 0 ? "+" : "−"}
                 {formatGBP(Math.abs(row.carryIn))} carried
@@ -244,12 +253,12 @@ export function CategoryRow({ row, month, onResolveOverspend }: Props) {
           <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl border border-status-over/20 bg-status-overSoft/40 px-3 py-2">
             <span className="text-[12px] text-status-over font-medium">
               {row.acknowledged
-                ? "Overspend accepted."
+                ? "Overspend accepted — it carries forward until paid off."
                 : `Over by ${formatGBP(-row.available)}`}
             </span>
-            {!row.acknowledged && onResolveOverspend && (
+            {onResolveOverspend && (
               <button type="button" className="btn-secondary btn-sm" onClick={onResolveOverspend}>
-                Resolve
+                {row.acknowledged ? "Pay off" : "Resolve"}
               </button>
             )}
           </div>

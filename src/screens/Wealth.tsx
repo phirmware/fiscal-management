@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { useBudgetView } from "../app/effectiveBudget.js";
+import { baseline } from "../app/plan.js";
 import { useAppStore } from "../app/store.js";
 import type { AccountKind, WealthAccount } from "../app/state.js";
 import type { AccountView, AssetClass } from "../app/wealth.js";
@@ -26,16 +27,18 @@ import { AllocationDonut } from "../components/AllocationDonut.js";
 import { AnimatedGBP } from "../components/AnimatedNumber.js";
 import { FlagList, MetricList, ScoreRing, scoreLabel } from "../components/HealthPanel.js";
 import { NetWorthChart } from "../components/NetWorthChart.js";
+import { PlanPanel } from "../components/PlanPanel.js";
 import { Sparkline } from "../components/Sparkline.js";
 import { UpdateBalances } from "../components/UpdateBalances.js";
 import { WealthGrowthPanel } from "../components/WealthGrowthPanel.js";
 import type { GrowthWindow } from "../components/WealthGrowthPanel.js";
 
-type Tab = "overview" | "accounts" | "health";
+type Tab = "overview" | "accounts" | "health" | "plan";
 const TABS: { id: Tab; label: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "accounts", label: "Accounts" },
   { id: "health", label: "Health" },
+  { id: "plan", label: "Plan" },
 ];
 
 const rise = (i: number) => ({ "--rise-i": i }) as CSSProperties;
@@ -64,10 +67,16 @@ export function WealthScreen() {
   const views = useMemo(() => accountViews(wealth, asOf, today, txns), [wealth, asOf, today, txns]);
   // The detail sheet always shows the latest position — not the month-clipped view.
   const latestViews = useMemo(() => accountViews(wealth, today, today, txns), [wealth, today, txns]);
-  const report = useMemo(
-    () => healthReport({ wealth, budget: effective, month, today }),
-    [wealth, effective, month, today],
-  );
+  const report = useMemo(() => {
+    const base = baseline(effective, wealth.movements, today);
+    return healthReport({
+      wealth,
+      budget: effective,
+      month,
+      today,
+      fiAnnualSpend: base.months.length > 0 ? base.spending * 12 : undefined,
+    });
+  }, [wealth, effective, month, today]);
 
   const first = firstSnapshotDate(wealth);
   const rangeFrom = useMemo(() => {
@@ -167,7 +176,7 @@ export function WealthScreen() {
         </div>
       </section>
 
-      <div className="seg grid-cols-3 rise" style={rise(1)} role="tablist" aria-label="Wealth sections">
+      <div className="seg grid-cols-4 rise" style={rise(1)} role="tablist" aria-label="Wealth sections">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -254,6 +263,8 @@ export function WealthScreen() {
           <DebtPlan views={views} />
         </>
       )}
+
+      {tab === "plan" && <PlanPanel />}
 
       {tab === "health" && (
         <>

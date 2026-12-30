@@ -6,3 +6,7 @@ coverage/
 *.log
 .env
 .env.local
+
+# Personal budget exports — never commit real financial data
+data/
+budget-*.json

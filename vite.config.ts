@@ -1,10 +1,51 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
+import type { Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+
+const LOCAL_DATA_DIR = fileURLToPath(new URL("./data", import.meta.url));
+
+/**
+ * Dev-only: serves the newest data/*.json budget export (gitignored) so it can
+ * be loaded into the app with one click. `apply: "serve"` keeps it out of builds.
+ */
+function localData(): Plugin {
+  const newest = () =>
+    existsSync(LOCAL_DATA_DIR)
+      ? readdirSync(LOCAL_DATA_DIR)
+          .filter((f) => f.endsWith(".json"))
+          .sort()
+          .pop()
+      : undefined;
+  return {
+    name: "local-budget-data",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use("/__local-data", (req, res) => {
+        const name = newest();
+        if (!name) {
+          res.statusCode = 404;
+          res.end();
+          return;
+        }
+        if (req.url === "/json") {
+          res.setHeader("Content-Type", "application/json");
+          res.end(readFileSync(`${LOCAL_DATA_DIR}/${name}`));
+          return;
+        }
+        res.setHeader("Content-Type", "application/json");
+        res.end(JSON.stringify({ name }));
+      });
+    },
+  };
+}
 
 export default defineConfig({
   plugins: [
     react(),
+    localData(),
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["icon.svg", "apple-touch-icon.svg"],

@@ -113,6 +113,7 @@ export function EntryModal({
   const deleteMove = useAppStore((s) => s.deleteMove);
   const baselineBudget = useAppStore((s) => s.budget);
   const reallocations = useAppStore((s) => s.reallocations);
+  const overspendAcks = useAppStore((s) => s.overspendAcks);
 
   const editingKind: EntryKind | null =
     editing?.kind === "spend"
@@ -258,11 +259,11 @@ export function EntryModal({
   const moveRows = useMemo(() => {
     if (kind !== "move") return null;
     const others = wealth.moves.filter((m) => m.id !== editingMoveId);
-    const eff = makeEffectiveBudget(baselineBudget, reallocations, wealth.movements, others);
+    const eff = makeEffectiveBudget(baselineBudget, reallocations, wealth.movements, others, overspendAcks);
     const source = { baseline: baselineBudget.budgets, reallocations: allReallocations(reallocations, others) };
     const rows = categoryRows(eff, source, computeMonth(eff, dateMonth), [], dateMonth);
     return new Map(rows.map((r) => [r.categoryId, r]));
-  }, [kind, wealth.moves, wealth.movements, editingMoveId, baselineBudget, reallocations, dateMonth]);
+  }, [kind, wealth.moves, wealth.movements, editingMoveId, baselineBudget, reallocations, overspendAcks, dateMonth]);
   // Only categories the engine counts in that month — otherwise one side of the move would vanish.
   const moveCategories = activeCategories.filter((c) => moveRows?.has(c.id));
 

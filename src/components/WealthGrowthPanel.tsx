@@ -6,6 +6,9 @@ import { monthLabel, shortMonthLabel } from "../app/utils/month.js";
 export type GrowthWindow = 6 | 12 | 0;
 const WINDOWS: GrowthWindow[] = [6, 12, 0];
 
+/** Fewer month-on-month changes than this and compounding them says nothing reliable. */
+const MIN_PROJECTION_INTERVALS = 6;
+
 function formatPct(fraction: number, digits = 1): string {
   const v = fraction * 100;
   const abs = Math.abs(v);
@@ -210,6 +213,15 @@ export function WealthGrowthPanel({
 
       <div className="mt-6 border-t border-ink/10 pt-5">
         <h3 className="text-[15px] font-semibold text-ink">If this pace holds</h3>
+        {growth.intervals < MIN_PROJECTION_INTERVALS ? (
+          <p className="mt-2 rounded-2xl bg-surface-sunken/70 px-4 py-3 text-sm/5 text-ink-soft text-pretty">
+            {growth.intervals} month{growth.intervals === 1 ? "" : "s"} of change is too little to extrapolate: a
+            couple of good months would compound into a number that means nothing. This appears after{" "}
+            {MIN_PROJECTION_INTERVALS} months of check-ins. For a projection built on your spending, savings and
+            long-run market returns, see the Plan tab.
+          </p>
+        ) : (
+          <>
         <p className="section-sub">
           {byRate
             ? `From ${money(growth.current)} in ${monthLabel(growth.months[growth.months.length - 1]!.month)}, growing ${formatPct(growth.monthlyPct!, 2)} a month.`
@@ -241,6 +253,8 @@ export function WealthGrowthPanel({
             })}
           </ul>
         </div>
+          </>
+        )}
       </div>
 
       <p className="mt-4 text-[12px]/4 text-ink-muted text-pretty">

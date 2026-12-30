@@ -163,7 +163,7 @@ export function ReallocationDialog({ row, month, onClose }: Props) {
           selected={choice === "accept"}
           onSelect={() => setChoice("accept")}
           title="Accept the overspend"
-          hint="The negative balance stays visible in history. Only this prompt is dismissed."
+          hint="You keep the deficit: it carries into next month and comes off what you can spend there until you pay it off with a refund, a cover or a reallocation."
         />
       </fieldset>
     </Modal>

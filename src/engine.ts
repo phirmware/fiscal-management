@@ -76,6 +76,15 @@ function sumSpent(state: BudgetState, categoryId: string, month: Month): number 
   return roundMoney(total);
 }
 
+function isCarried(state: BudgetState, categoryId: string, month: Month): boolean {
+  return !!state.overspendCarries?.some((c) => c.categoryId === categoryId && c.month === month);
+}
+
+/** True when an accepted overspend exists in this category before `month` — the only case worth recursing for. */
+function hasDeficitCarry(state: BudgetState, categoryId: string, month: Month): boolean {
+  return !!state.overspendCarries?.some((c) => c.categoryId === categoryId && c.month < month);
+}
+
 export type CategoryMonthCache = Map<string, CategoryMonthResult>;
 
 /**
@@ -111,13 +120,20 @@ export function computeCategoryMonth(
   const spent = sumSpent(state, categoryId, month);
 
   let carryIn = 0;
-  if (type === "Pot" && month > seg.fromMonth) {
+  if (month > seg.fromMonth) {
     const prev = prevMonth(month);
-    const prevResult = computeCategoryMonth(state, categoryId, prev, cache);
-    carryIn = prevResult.available;
+    if (type === "Pot") {
+      carryIn = computeCategoryMonth(state, categoryId, prev, cache).available;
+    } else if (hasDeficitCarry(state, categoryId, month)) {
+      // A Limit category only carries a deficit: once an overspend is accepted
+      // it keeps rolling until a later month (or a credit) brings it back to zero.
+      const prevResult = computeCategoryMonth(state, categoryId, prev, cache);
+      const carries = isCarried(state, categoryId, prev) || prevResult.carryIn < 0;
+      carryIn = carries ? Math.min(0, prevResult.available) : 0;
+    }
   }
 
-  const available = roundMoney(type === "Pot" ? carryIn + budgeted - spent : budgeted - spent);
+  const available = roundMoney(carryIn + budgeted - spent);
 
   const result: CategoryMonthResult = {
     categoryId,
@@ -173,9 +189,12 @@ export function computeMonth(
 
   const categories: CategoryMonthResult[] = [];
   for (const category of state.categories) {
-    if (category.archived) continue;
     if (!categoryExistsAt(category, month)) continue;
-    categories.push(computeCategoryMonth(state, category.id, month, cache));
+    const result = computeCategoryMonth(state, category.id, month, cache);
+    // Archived categories drop out of the picture, but money budgeted into or
+    // spent from them in a month still happened — keep it in that month's totals.
+    if (category.archived && result.budgeted === 0 && result.spent === 0) continue;
+    categories.push(result);
   }
 
   let totalBudgeted = 0;
