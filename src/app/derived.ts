@@ -117,6 +117,18 @@ export function notYetAssigned(monthSummary: MonthSummary, movedToSavings = 0): 
   return roundMoney(monthSummary.unallocated - movedToSavings);
 }
 
+/**
+ * How much of a negative "not yet assigned" comes only from moving more to
+ * savings than was left after budgeting (e.g. saving ahead of a card bill
+ * that next month's pay will clear). 0 when it's negative because the budget
+ * itself is bigger than income, or when an amount to budget is set.
+ */
+export function savedAhead(b: Pick<MonthBreakdown, "toBudgetSet" | "income" | "spendingBudget" | "notYetAssigned">): number {
+  if (b.toBudgetSet || b.notYetAssigned >= 0) return 0;
+  if (roundMoney(b.income - b.spendingBudget) < 0) return 0;
+  return roundMoney(-b.notYetAssigned);
+}
+
 function sumRows(monthSummary: MonthSummary, pick: (r: CategoryMonthResult) => number): number {
   let total = 0;
   for (const r of monthSummary.categories) total += pick(r);

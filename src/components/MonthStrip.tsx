@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { savedAhead } from "../app/derived.js";
 import type { MonthBreakdown } from "../app/derived.js";
 import { formatGBP } from "../app/utils/money.js";
 import { InfoButton } from "./Explain.js";
@@ -60,9 +61,19 @@ export function MonthStrip({
   onSetToBudget: () => void;
 }) {
   const { income, toBudget, toBudgetSet, keptForSavings, spendingBudget, movedToSavings, notYetAssigned } = breakdown;
-  const naTone = notYetAssigned < 0 ? "text-status-over" : notYetAssigned === 0 ? "text-ink-soft" : "text-ink";
+  const ahead = savedAhead(breakdown);
+  const naTone =
+    ahead > 0
+      ? "text-status-warn"
+      : notYetAssigned < 0
+        ? "text-status-over"
+        : notYetAssigned === 0
+          ? "text-ink-soft"
+          : "text-ink";
   const naSub =
-    notYetAssigned < 0
+    ahead > 0
+      ? `${formatGBP(ahead)} saved ahead of next pay`
+      : notYetAssigned < 0
       ? toBudgetSet
         ? "More than you budget"
         : "More than income"

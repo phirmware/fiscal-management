@@ -1,3 +1,4 @@
+import { savedAhead } from "../app/derived.js";
 import type { MonthBreakdown } from "../app/derived.js";
 import { formatGBP, roundMoney } from "../app/utils/money.js";
 import type { Explanation } from "./Explain.js";
@@ -84,7 +85,7 @@ export function explainLeftThisMonth(b: MonthBreakdown, monthName: string): Expl
 }
 
 export function explainNotYetAssigned(b: MonthBreakdown, monthName: string): Explanation {
-  const tone = b.notYetAssigned < 0 ? "--c-status-over" : undefined;
+  let tone: string | undefined = b.notYetAssigned < 0 ? "--c-status-over" : undefined;
   if (b.toBudgetSet) {
     return {
       title: "Not yet assigned",
@@ -105,6 +106,8 @@ export function explainNotYetAssigned(b: MonthBreakdown, monthName: string): Exp
     { label: "Income", note: "What you took home after tax", value: formatGBP(b.income) },
     { op: "−", label: "Budgeted", note: "Given a job across your categories", value: formatGBP(b.spendingBudget) },
   ];
+  const ahead = savedAhead(b);
+  if (ahead > 0) tone = "--c-status-warn";
   if (b.movedToSavings > 0) {
     terms.push({ op: "−", label: "Moved to savings", note: "Transfers into savings accounts", value: formatGBP(b.movedToSavings), tone: "--c-status-ok" });
   }
@@ -123,7 +126,9 @@ export function explainNotYetAssigned(b: MonthBreakdown, monthName: string): Exp
         : []),
     ],
     note:
-      b.notYetAssigned < 0
+      ahead > 0
+        ? `This is negative because you moved ${formatGBP(ahead)} more to savings than was left after budgeting. If a card you clear from next month's pay is covering this month's spending, that's expected. Otherwise it's coming out of cash you already had.`
+        : b.notYetAssigned < 0
         ? "You've given out more than came in. Trim a budget to bring this back to zero."
         : b.notYetAssigned === 0
           ? "Every pound has a job."

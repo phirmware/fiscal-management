@@ -11,9 +11,24 @@ import {
   notYetAssigned,
   overspends,
   reallocationDonors,
+  savedAhead,
   unresolvedOverspends,
 } from "./derived.js";
 import type { BudgetSource } from "./effectiveBudget.js";
+
+describe("savedAhead", () => {
+  const b = { toBudgetSet: false, income: 3000, spendingBudget: 2000 };
+  it("is the shortfall when only savings moves push not yet assigned below zero", () => {
+    expect(savedAhead({ ...b, notYetAssigned: -400 })).toBe(400);
+  });
+  it("is 0 when the budget alone is more than income", () => {
+    expect(savedAhead({ ...b, spendingBudget: 3200, notYetAssigned: -500 })).toBe(0);
+  });
+  it("is 0 when not yet assigned isn't negative or an amount to budget is set", () => {
+    expect(savedAhead({ ...b, notYetAssigned: 100 })).toBe(0);
+    expect(savedAhead({ ...b, toBudgetSet: true, notYetAssigned: -400 })).toBe(0);
+  });
+});
 
 function srcOf(s: BudgetState): BudgetSource {
   return { baseline: s.budgets, reallocations: [] };
