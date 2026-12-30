@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import type { CSSProperties } from "react";
 import { computeMonth } from "../engine.js";
 import { buildFlow } from "../app/insights.js";
 import { useAppStore } from "../app/store.js";
@@ -7,7 +8,8 @@ import { monthLabel } from "../app/utils/month.js";
 import { formatGBP, roundMoney } from "../app/utils/money.js";
 import { FlowDiagram } from "../components/FlowDiagram.js";
 
-export function FlowScreen() {
+/** Where the selected month's income went — shown inside the Cash flow tab. */
+export function FlowSection({ style }: { style?: CSSProperties }) {
   const { effective } = useBudgetView();
   const month = useAppStore((s) => s.ui.selectedMonth);
 
@@ -24,50 +26,24 @@ export function FlowScreen() {
   const unassigned = flow.nodes.find((n) => n.id === "unassigned")?.amount ?? 0;
 
   return (
-    <div className="flex flex-col gap-6">
-      <section className="card-hero p-6 rise" style={{ "--rise-i": 0 } as React.CSSProperties}>
-        <span className="section-eyebrow">{monthLabel(month)} · income flow</span>
-        {flow.totalIncome <= 0 ? (
-          <p className="text-[14px] text-ink-soft mt-3 leading-snug">
-            Set this month's income on Home to see where the money is going.
-          </p>
-        ) : (
-          <>
-            <div className="mt-2">
-              <h2 className="text-display-xl text-balance-gradient stat-num">
-                {formatGBP(flow.totalIncome)}
-              </h2>
-            </div>
-            <div className="mt-5 pt-4 border-t border-surface-border grid grid-cols-2 gap-4">
-              <div>
-                <div className="section-eyebrow text-ink-muted">Allocated</div>
-                <div className="mt-1.5 text-[18px] font-semibold stat-num text-ink">
-                  {formatGBP(allocated)}
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="section-eyebrow text-ink-muted">Not yet assigned</div>
-                <div className="mt-1.5 text-[18px] font-semibold stat-num text-ink">
-                  {formatGBP(unassigned)}
-                </div>
-              </div>
-            </div>
-          </>
-        )}
-      </section>
-
-      <section className="px-1 rise" style={{ "--rise-i": 1 } as React.CSSProperties}>
-        <div className="section-row mb-4">
-          <h2 className="section-title">Flow</h2>
-        </div>
-        <div className="card p-4">
-          <FlowDiagram graph={flow} />
-        </div>
-        <p className="text-[11px] text-ink-muted mt-3 px-1 leading-snug">
-          Ribbon thickness reflects amount. Needs and Wants use what was spent;
-          Savings uses the larger of budget or activities.
+    <section className="dashboard-band rise" style={style}>
+      <div className="mb-4">
+        <h2 className="section-title">Where {monthLabel(month)}'s income went</h2>
+        <p className="section-sub">
+          {flow.totalIncome <= 0
+            ? "Set this month's income on Home to see where the money is going."
+            : `${formatGBP(flow.totalIncome)} in · ${formatGBP(allocated)} allocated · ${formatGBP(unassigned)} not yet assigned`}
         </p>
-      </section>
-    </div>
+      </div>
+      {flow.totalIncome > 0 && (
+        <>
+          <FlowDiagram graph={flow} />
+          <p className="mt-3 text-[11px] leading-snug text-ink-muted">
+            Ribbon thickness reflects amount. Needs and Wants use what was spent; Savings uses the larger of budget or
+            activities.
+          </p>
+        </>
+      )}
+    </section>
   );
 }

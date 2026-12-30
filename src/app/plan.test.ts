@@ -14,7 +14,7 @@ import {
   seasonalLoad,
   simulateFi,
 } from "./plan.js";
-import { setAsideSeries } from "./setAside.js";
+import { setAsideSeries, wealthTrackedFrom } from "./setAside.js";
 import { emptyWealthState } from "./state.js";
 import type { Movement, WealthState } from "./state.js";
 
@@ -177,6 +177,15 @@ describe("setAsideSeries", () => {
     };
     expect(setAsideSeries(budget(["2026-03"]), wealth, "2026-03", "2026-03")[0]).toMatchObject({ setAside: 0, invested: 0 });
   });
+  it("starts tracking at the earliest account, snapshot or movement, so earlier months aren't counted as missed", () => {
+    expect(wealthTrackedFrom(emptyWealthState())).toBeNull();
+    const wealth: WealthState = {
+      ...emptyWealthState(),
+      accounts: [{ id: "cur", name: "Current", kind: "current", archived: false, createdAt: "2026-10-25" }],
+      movements: [t("1", "2026-09-14", 100, "cur", "cur")],
+    };
+    expect(wealthTrackedFrom(wealth)).toBe("2026-09");
+  });
 });
 
 describe("buildPlan", () => {
@@ -268,6 +277,18 @@ describe("habits", () => {
       ["2026-05", true],
     ]);
     expect(budgetHabit.streak).toBe(2);
+  });
+
+  it("marks account habits as not tracked before the first account existed", () => {
+    const wealth: WealthState = {
+      ...emptyWealthState(),
+      snapshots: [{ id: "s", accountId: "x", date: "2026-05-02", balance: 1 }],
+    };
+    const list = habits({ budget: budget(MONTHS), wealth, today: "2026-07-01" });
+    const checkIn = list.find((h) => h.id === "check-in")!;
+    expect(checkIn.recent.map((r) => r.met)).toEqual([null, null, null, null, true, false]);
+    // Budget habits don't depend on accounts, so early months still count as missed or met.
+    expect(list.find((h) => h.id === "logging")!.recent.every((r) => r.met !== null)).toBe(true);
   });
 });
 

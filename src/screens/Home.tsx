@@ -15,10 +15,12 @@ import { useAppStore } from "../app/store.js";
 import { linkedIncome, useBudgetView } from "../app/effectiveBudget.js";
 import { friendlyDayLabel, monthLabel } from "../app/utils/month.js";
 import { formatGBP, parseMoneyInput, roundMoney } from "../app/utils/money.js";
-import { AnimatedGBP } from "../components/AnimatedNumber.js";
-import { IncomeBreakdown } from "../components/IncomeBreakdown.js";
 import { Modal } from "../components/Modal.js";
+import { MonthStrip } from "../components/MonthStrip.js";
+import { NextMoves } from "../components/NextMoves.js";
 import { OverspendPrompt } from "../components/OverspendPrompt.js";
+import { SavingsCard } from "../components/SavingsCard.js";
+import { SpendHero } from "../components/SpendHero.js";
 import { showToast } from "../components/Toast.js";
 import { WealthGlance } from "../components/WealthGlance.js";
 
@@ -203,17 +205,29 @@ export function HomeScreen() {
   let riseIndex = 0;
   const rise = () => ({ ["--rise-i" as string]: riseIndex++ });
 
+  const openIncome = () => {
+    setDraftIncome(String(monthSummary.income || ""));
+    setIncomeOpen(true);
+  };
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="rise" style={rise()}>
-        <IncomeBreakdown
-          breakdown={breakdown}
-          incomeSet={monthSummary.incomeSet}
-          onSetIncome={() => {
-            setDraftIncome(String(monthSummary.income || ""));
-            setIncomeOpen(true);
-          }}
-        />
+      <div className="grid gap-6 lg:grid-cols-5 lg:items-stretch">
+        <div className="rise lg:col-span-3" style={rise()}>
+          <SpendHero
+            month={month}
+            breakdown={breakdown}
+            incomeSet={monthSummary.incomeSet}
+            onSetIncome={openIncome}
+            onPlan={() => setSelectedScreen("budget")}
+          />
+        </div>
+        <div className="rise max-lg:order-1 lg:col-span-2" style={rise()}>
+          <NextMoves month={month} breakdown={breakdown} incomeSet={monthSummary.incomeSet} onSetIncome={openIncome} />
+        </div>
+        <div className="rise lg:col-span-5" style={rise()}>
+          <MonthStrip breakdown={breakdown} incomeSet={monthSummary.incomeSet} onSetIncome={openIncome} />
+        </div>
       </div>
 
       {unresolved.length > 0 && (
@@ -222,13 +236,18 @@ export function HomeScreen() {
         </div>
       )}
 
-      <div className="rise" style={rise()}>
-        <LeftToSpendCard
-          leftToSpend={breakdown.leftToSpend}
-          spendingBudget={breakdown.spendingBudget}
-          spendingSpent={breakdown.spendingSpent}
-          spendingCarry={breakdown.spendingCarry}
-        />
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-stretch">
+        <div className="rise flex flex-col [&>*]:flex-1" style={rise()}>
+          <SavingsCard
+            month={month}
+            planned={savedThisMonth}
+            cumulative={savedCumulative}
+            hasSavingsCategories={hasSavingsCategories}
+          />
+        </div>
+        <div className="rise flex flex-col [&>*]:flex-1" style={rise()}>
+          <WealthGlance />
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
@@ -284,44 +303,6 @@ export function HomeScreen() {
         <div className="rise" style={rise()}>
           <TopSpendingSection rows={rows} />
         </div>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2 lg:items-stretch">
-        <div className="rise flex flex-col [&>*]:flex-1" style={rise()}>
-          <WealthGlance />
-        </div>
-
-        <section className="dashboard-band rise" style={rise()}>
-          <div className="section-row mb-4">
-            <div>
-              <h2 className="section-title">Savings</h2>
-              <p className="section-sub">
-                Across all Savings categories.
-              </p>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <div className="section-eyebrow text-ink-muted">This month</div>
-              <AnimatedGBP
-                value={savedThisMonth}
-                className="block text-display-md text-ink stat-num mt-2"
-              />
-            </div>
-            <div className="text-right">
-              <div className="section-eyebrow text-ink-muted">Cumulative</div>
-              <AnimatedGBP
-                value={savedCumulative}
-                className="block text-display-md text-ink stat-num mt-2"
-              />
-            </div>
-          </div>
-          {!hasSavingsCategories && (
-            <p className="text-[12px] text-ink-muted mt-4 leading-snug">
-              No Savings categories yet. Add one from Budget → + Category and tag it Savings.
-            </p>
-          )}
-        </section>
       </div>
 
       {linked.length > 0 ? (
@@ -419,136 +400,5 @@ export function HomeScreen() {
       </Modal>
       )}
     </div>
-  );
-}
-
-function LeftToSpendCard({
-  leftToSpend,
-  spendingBudget,
-  spendingSpent,
-  spendingCarry,
-}: {
-  leftToSpend: number;
-  spendingBudget: number;
-  spendingSpent: number;
-  spendingCarry: number;
-}) {
-  // Don't render if there's no Needs/Wants budget to speak of.
-  if (spendingBudget <= 0 && spendingSpent <= 0) return null;
-
-  const reference = spendingBudget + spendingCarry;
-  const usedFraction =
-    reference > 0 ? spendingSpent / reference : spendingSpent > 0 ? 1.1 : 0;
-  const fillPct = Math.min(100, Math.max(0, usedFraction * 100));
-  const isOver = leftToSpend < 0;
-  const isFull = !isOver && usedFraction >= 1;
-  const isClose = !isOver && !isFull && usedFraction >= 0.75;
-
-  const statusVar = isOver
-    ? "--c-status-over"
-    : isFull
-      ? "--c-status-full"
-      : isClose
-        ? "--c-status-warn"
-        : "--c-status-ok";
-  const statusLabel = isOver
-    ? "Over budget"
-    : isFull
-      ? "Budget fully used"
-      : isClose
-        ? "Running low"
-        : "On track";
-
-  return (
-    <section className="dashboard-band">
-      <div className="flex items-baseline justify-between gap-3">
-        <div className="min-w-0">
-          <div className="section-eyebrow">Left to spend this month</div>
-          <p className="text-[11px] text-ink-muted mt-1 leading-snug">
-            Needs + Wants budgets, plus or minus what's carried from earlier months, minus what
-            you've spent.
-          </p>
-        </div>
-        <span
-          className="pill gap-1.5 px-2 py-0.5 whitespace-nowrap shrink-0"
-          style={{
-            background: `rgb(var(${statusVar}) / 0.14)`,
-            color: `rgb(var(${statusVar}))`,
-          }}
-        >
-          <span
-            className="w-1.5 h-1.5 rounded-full"
-            style={{ background: `rgb(var(${statusVar}))` }}
-            aria-hidden="true"
-          />
-          {statusLabel}
-        </span>
-      </div>
-
-      <div className="mt-3 flex items-baseline gap-3">
-        <AnimatedGBP
-          value={leftToSpend}
-          className={`text-display-xl stat-num ${isOver ? "text-status-over" : "text-ink"}`}
-        />
-        {reference > 0 && (
-          <span className="text-[12px] text-ink-muted stat-num">
-            of {formatGBP(reference)}
-          </span>
-        )}
-      </div>
-      {spendingCarry !== 0 && (
-        <p className="mt-1 text-[12px] text-ink-muted stat-num">
-          {formatGBP(spendingBudget)} budget {spendingCarry < 0 ? "−" : "+"}{" "}
-          <span className={spendingCarry < 0 ? "text-status-over font-semibold" : "font-semibold text-ink"}>
-            {formatGBP(Math.abs(spendingCarry))}
-          </span>{" "}
-          {spendingCarry < 0 ? "unpaid overspend carried in" : "carried in from Pots"}
-        </p>
-      )}
-
-      <div
-        className="mt-4 relative h-2.5 rounded-full bg-surface-sunken overflow-hidden"
-        style={
-          isFull || isOver
-            ? { boxShadow: `inset 0 0 0 1px rgb(var(${statusVar}) / 0.18)` }
-            : undefined
-        }
-      >
-        <div
-          className="absolute inset-y-0 left-0 rounded-full bar-anim transition-[width] duration-500 ease-out"
-          style={{
-            width: `${fillPct}%`,
-            background: `linear-gradient(90deg,
-              rgb(var(${statusVar}) / 0.78) 0%,
-              rgb(var(${statusVar})) 100%)`,
-            boxShadow:
-              isFull || isOver
-                ? `0 0 0 1px rgb(var(${statusVar}) / 0.35), 0 4px 12px -2px rgb(var(${statusVar}) / 0.4)`
-                : undefined,
-          }}
-          aria-hidden="true"
-        />
-        {fillPct > 0 && (
-          <div
-            className="absolute inset-0 rounded-full pointer-events-none"
-            style={{
-              background:
-                "linear-gradient(180deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0) 55%)",
-              width: `${fillPct}%`,
-            }}
-            aria-hidden="true"
-          />
-        )}
-      </div>
-
-      <div className="mt-3 flex items-baseline justify-between text-[12px]">
-        <span className="text-ink-muted stat-num">
-          <span className="font-semibold text-ink">{formatGBP(spendingSpent)}</span> spent
-        </span>
-        <span className="text-ink-muted stat-num">
-          {Math.round(Math.min(100, usedFraction * 100))}% used
-        </span>
-      </div>
-    </section>
   );
 }

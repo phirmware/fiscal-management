@@ -835,7 +835,7 @@ export function healthReport({ wealth, budget, month, today, fiAnnualSpend }: He
     const r = averages.savingsRate;
     metrics.push({
       id: "savings-rate",
-      label: "Savings rate",
+      label: `Savings rate · ${averages.months.length}-mo avg`,
       value: pct(r),
       status: r >= 0.2 ? "good" : r >= 0.1 ? "ok" : r >= 0 ? "warn" : "bad",
       progress: Math.max(0, Math.min(1, r / 0.2)),

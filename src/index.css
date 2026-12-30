@@ -6,46 +6,46 @@
  * Theme tokens — RGB triplets so Tailwind's <alpha-value> placeholder works
  * with opacity modifiers (e.g. bg-status-okSoft/60).
  *
- * Palette identity:
- *   Light → quiet ledger-paper base with blue, teal, amber, and emerald signals.
- *   Dark  → graphite-black with luminous cyan/green accents and warm warnings.
+ * Fiscal palette identity:
+ *   Light → clean paper base, ink type, iris accent, emerald for growth.
+ *   Dark  → neutral ink-black planes, iris accent, emerald for growth.
  *   Liquid → glassy graphite with crisp edge highlights and restrained colour bleed.
  */
 :root {
   /*
-   * Light — warm gallery-paper base with clearly separated surface planes:
-   * page (deepest) → sunken wells → cards (brightest). Indigo replaces the
-   * stock blue as the brand accent; groups sit on a teal/amber/emerald triad.
+   * Light — near-white paper with clearly separated planes:
+   * page → sunken wells → cards (brightest). Iris is the brand accent;
+   * groups sit on a sky/amber/emerald triad.
    */
-  --c-surface: 243 242 237;
-  --c-surface-card: 255 255 254;
-  --c-surface-sunken: 235 234 227;
-  --c-surface-border: 216 215 206;
-  --c-surface-overlay: 24 25 33;
+  --c-surface: 246 246 243;
+  --c-surface-card: 255 255 255;
+  --c-surface-sunken: 239 239 235;
+  --c-surface-border: 225 225 219;
+  --c-surface-overlay: 20 20 26;
 
-  --c-ink: 26 27 35;
-  --c-ink-soft: 68 71 83;
-  --c-ink-muted: 115 118 130;
-  --c-ink-faint: 172 175 185;
+  --c-ink: 20 20 27;
+  --c-ink-soft: 63 63 74;
+  --c-ink-muted: 112 112 124;
+  --c-ink-faint: 168 168 178;
 
-  --c-accent: 79 70 229;
-  --c-accent-soft: 231 231 252;
-  --c-accent-strong: 63 56 199;
+  --c-accent: 94 76 235;
+  --c-accent-soft: 236 234 254;
+  --c-accent-strong: 76 58 214;
 
-  --c-status-ok: 13 148 104;
-  --c-status-ok-soft: 214 245 230;
-  --c-status-warn: 184 116 10;
-  --c-status-warn-soft: 253 238 199;
-  --c-status-full: 205 82 40;
-  --c-status-full-soft: 253 226 211;
-  --c-status-over: 217 34 76;
-  --c-status-over-soft: 253 222 229;
-  --c-status-info: 79 70 229;
-  --c-status-info-soft: 231 231 252;
+  --c-status-ok: 5 141 98;
+  --c-status-ok-soft: 216 245 231;
+  --c-status-warn: 180 112 8;
+  --c-status-warn-soft: 253 239 204;
+  --c-status-full: 204 84 36;
+  --c-status-full-soft: 253 228 214;
+  --c-status-over: 214 36 74;
+  --c-status-over-soft: 253 225 231;
+  --c-status-info: 94 76 235;
+  --c-status-info-soft: 236 234 254;
 
-  --c-group-needs: 8 126 164;
-  --c-group-wants: 206 108 4;
-  --c-group-savings: 4 142 100;
+  --c-group-needs: 3 122 168;
+  --c-group-wants: 204 106 4;
+  --c-group-savings: 5 141 98;
 
   /* Wealth — asset classes + debt. Distinct from budget groups so the net
      worth views never read as "Needs/Wants/Savings". */
@@ -58,24 +58,25 @@
 
   /* Crisp contact + quiet ambient — cards should sit, not float in fog. */
   --shadow-card:
-    inset 0 1px 0 0 rgb(255 255 255 / 0.95),
-    0 1px 2px 0 rgb(26 27 35 / 0.07),
-    0 10px 24px -16px rgb(26 27 35 / 0.16);
+    0 1px 2px 0 rgb(20 20 27 / 0.05),
+    0 8px 20px -14px rgb(20 20 27 / 0.12);
   --shadow-elevated:
-    inset 0 1px 0 0 rgb(255 255 255 / 1),
-    0 2px 4px -1px rgb(26 27 35 / 0.08),
-    0 20px 44px -20px rgb(26 27 35 / 0.22);
+    0 1px 2px 0 rgb(20 20 27 / 0.06),
+    0 18px 40px -22px rgb(20 20 27 / 0.22);
   --shadow-pop:
-    0 18px 48px -20px rgb(26 27 35 / 0.34),
-    0 6px 20px -12px rgb(26 27 35 / 0.22);
+    0 18px 48px -20px rgb(20 20 27 / 0.34),
+    0 6px 20px -12px rgb(20 20 27 / 0.22);
 
   --ring-focus: 0 0 0 3px rgb(var(--c-accent) / 0.25);
 
-  /* Hero gradients — subtle, brand-tinted, never garish. */
+  /* Hero — a single soft iris glow in one corner over the card plane. */
   --gradient-hero:
-    linear-gradient(150deg, rgb(var(--c-surface-card)) 0%, rgb(var(--c-accent-soft) / 0.55) 52%, rgb(255 255 254) 100%);
+    radial-gradient(120% 90% at 0% 0%, rgb(var(--c-accent) / 0.10) 0%, transparent 55%),
+    radial-gradient(90% 80% at 100% 100%, rgb(var(--c-group-savings) / 0.07) 0%, transparent 60%),
+    rgb(var(--c-surface-card));
   --gradient-balance:
-    linear-gradient(135deg, rgb(var(--c-ink)) 0%, rgb(var(--c-accent)) 62%, rgb(var(--c-group-savings)) 108%);
+    linear-gradient(135deg, rgb(var(--c-ink)) 0%, rgb(var(--c-ink)) 45%, rgb(var(--c-accent)) 110%);
+  --gradient-brand: linear-gradient(135deg, rgb(var(--c-accent)) 0%, rgb(var(--c-group-savings)) 100%);
 
   color-scheme: light;
 }
@@ -183,43 +184,43 @@
 }
 
 [data-theme="dark"] {
-  /* Obsidian — near-neutral charcoal with a whisper of cool tint and a luminous iris accent. */
-  --c-surface: 11 11 15;
-  --c-surface-card: 22 22 28;
-  --c-surface-sunken: 30 30 38;
-  --c-surface-border: 44 44 54;
+  /* Fiscal Ink — neutral near-black planes, an iris accent and emerald growth. */
+  --c-surface: 9 9 11;
+  --c-surface-card: 19 19 23;
+  --c-surface-sunken: 27 27 32;
+  --c-surface-border: 39 39 46;
   --c-surface-overlay: 250 250 252;
 
-  --c-ink: 245 245 248;
-  --c-ink-soft: 204 204 214;
-  --c-ink-muted: 145 145 160;
-  --c-ink-faint: 92 92 108;
+  --c-ink: 244 244 247;
+  --c-ink-soft: 200 200 210;
+  --c-ink-muted: 142 142 156;
+  --c-ink-faint: 90 90 104;
 
-  --c-accent: 170 164 255;
-  --c-accent-soft: 39 36 70;
-  --c-accent-strong: 140 131 252;
+  --c-accent: 164 154 255;
+  --c-accent-soft: 34 31 62;
+  --c-accent-strong: 136 122 250;
 
-  --c-status-ok: 74 222 168;
-  --c-status-ok-soft: 16 48 40;
-  --c-status-warn: 250 204 90;
-  --c-status-warn-soft: 54 42 16;
-  --c-status-full: 253 154 102;
-  --c-status-full-soft: 60 34 20;
-  --c-status-over: 255 125 148;
-  --c-status-over-soft: 62 24 36;
-  --c-status-info: 170 164 255;
-  --c-status-info-soft: 39 36 70;
+  --c-status-ok: 70 216 160;
+  --c-status-ok-soft: 14 42 34;
+  --c-status-warn: 246 200 88;
+  --c-status-warn-soft: 48 38 14;
+  --c-status-full: 251 152 100;
+  --c-status-full-soft: 54 31 19;
+  --c-status-over: 255 122 146;
+  --c-status-over-soft: 56 22 33;
+  --c-status-info: 164 154 255;
+  --c-status-info-soft: 34 31 62;
 
-  --c-group-needs: 112 182 255;
-  --c-group-wants: 250 194 80;
-  --c-group-savings: 74 222 168;
+  --c-group-needs: 108 180 255;
+  --c-group-wants: 246 190 78;
+  --c-group-savings: 70 216 160;
 
   --c-asset-cash: 103 200 250;
-  --c-asset-invest: 170 164 255;
+  --c-asset-invest: 164 154 255;
   --c-asset-pension: 64 214 196;
-  --c-asset-property: 250 194 80;
+  --c-asset-property: 246 190 78;
   --c-asset-other: 161 161 175;
-  --c-debt: 255 125 148;
+  --c-debt: 255 122 146;
 }
 
 [data-theme="ocean"] {
@@ -387,15 +388,11 @@
 [data-theme="forest"],
 [data-theme="plum"],
 [data-theme="espresso"] {
-  /* Cards in dark mode read as raised glass surfaces. */
-  --shadow-card:
-    inset 0 1px 0 0 rgb(255 255 255 / 0.05),
-    0 1px 3px 0 rgb(0 0 0 / 0.5),
-    0 12px 32px -12px rgb(0 0 0 / 0.6);
+  /* Dark surfaces separate by lightness and a hairline top highlight, not by heavy shadows. */
+  --shadow-card: inset 0 1px 0 0 rgb(255 255 255 / 0.04);
   --shadow-elevated:
-    inset 0 1px 0 0 rgb(255 255 255 / 0.07),
-    0 6px 18px -6px rgb(0 0 0 / 0.55),
-    0 32px 64px -16px rgb(0 0 0 / 0.7);
+    inset 0 1px 0 0 rgb(255 255 255 / 0.06),
+    0 24px 48px -24px rgb(0 0 0 / 0.6);
   --shadow-pop:
     0 24px 64px -12px rgb(0 0 0 / 0.7),
     0 6px 16px -4px rgb(0 0 0 / 0.5);
@@ -403,10 +400,11 @@
   --ring-focus: 0 0 0 3px rgb(var(--c-accent) / 0.36);
 
   --gradient-hero:
-    linear-gradient(135deg, rgb(var(--c-accent) / 0.16) 0%, rgb(var(--c-surface-card)) 46%, rgb(var(--c-accent) / 0.05) 100%),
-    linear-gradient(180deg, rgb(var(--c-surface-card)) 0%, rgb(var(--c-surface-card) / 0.94) 100%);
+    radial-gradient(110% 90% at 0% 0%, rgb(var(--c-accent) / 0.16) 0%, transparent 55%),
+    radial-gradient(90% 80% at 100% 100%, rgb(var(--c-group-savings) / 0.07) 0%, transparent 60%),
+    rgb(var(--c-surface-card));
   --gradient-balance:
-    linear-gradient(135deg, rgb(255 255 255) 0%, rgb(var(--c-accent)) 70%, rgb(var(--c-accent-strong)) 100%);
+    linear-gradient(135deg, rgb(255 255 255) 0%, rgb(255 255 255) 40%, rgb(var(--c-accent)) 110%);
 
   color-scheme: dark;
 }
@@ -426,8 +424,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background: rgb(var(--c-surface));
-  background-image:
-    linear-gradient(160deg, rgb(var(--c-accent) / 0.045) 0%, transparent 42%, rgb(var(--c-group-savings) / 0.035) 100%);
+  background-image: radial-gradient(80% 50% at 50% -10%, rgb(var(--c-accent) / 0.06) 0%, transparent 70%);
   background-attachment: fixed;
 }
 
@@ -436,8 +433,7 @@ body {
 [data-theme="forest"] body,
 [data-theme="plum"] body,
 [data-theme="espresso"] body {
-  background-image:
-    linear-gradient(180deg, rgb(var(--c-accent) / 0.08) 0%, transparent 38%, transparent 100%);
+  background-image: radial-gradient(70% 45% at 50% -12%, rgb(var(--c-accent) / 0.10) 0%, transparent 70%);
 }
 
 /* Smooth theme transitions; respects reduced-motion. */
@@ -465,14 +461,13 @@ body {
   .card {
     @apply bg-surface-card border border-surface-border;
     border-radius: 20px;
-    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.05), transparent 40%);
     box-shadow: var(--shadow-card);
   }
   .card-hero {
     @apply card relative overflow-hidden;
-    border-radius: 22px;
+    border-radius: 24px;
     background: var(--gradient-hero);
-    border-color: rgb(var(--c-accent) / 0.14);
+    border-color: rgb(var(--c-accent) / 0.16);
     box-shadow: var(--shadow-elevated);
   }
   .card-hero::before,
@@ -482,10 +477,8 @@ body {
     inset: 0;
     pointer-events: none;
     border-radius: inherit;
-    background:
-      linear-gradient(180deg, rgb(255 255 255 / 0.2), transparent 32%),
-      linear-gradient(90deg, transparent, rgb(255 255 255 / 0.07), transparent);
-    opacity: 0.45;
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.06), transparent 30%);
+    opacity: 0.6;
   }
   .card-interactive {
     @apply card cursor-pointer;
@@ -718,14 +711,39 @@ body {
 
   .metric-tile {
     @apply rounded-2xl px-3 py-3;
-    background: rgb(var(--c-surface-card) / 0.78);
-    border: 1px solid rgb(var(--c-surface-border) / 0.85);
-    box-shadow:
-      inset 0 1px 0 0 rgb(255 255 255 / 0.6),
-      0 1px 2px 0 rgb(var(--c-ink) / 0.04);
+    background: rgb(var(--c-surface-sunken) / 0.6);
+    border: 1px solid rgb(var(--c-surface-border) / 0.7);
   }
   .hero-metrics {
     @apply grid grid-cols-2 gap-3;
+  }
+
+  /* Stat strip — figures separated by hairlines instead of boxed tiles. */
+  .stat-strip {
+    @apply grid overflow-hidden rounded-2xl border border-surface-border;
+    background: rgb(var(--c-surface-border));
+    gap: 1px;
+  }
+  .stat-strip > * {
+    @apply bg-surface-card px-4 py-3.5;
+  }
+
+  /* Fiscal brand mark — iris → emerald tile with a rising line. */
+  .brand-mark {
+    @apply inline-grid shrink-0 place-items-center text-white;
+    background: var(--gradient-brand);
+    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.25);
+  }
+
+  .font-display-num {
+    font-family: theme("fontFamily.display");
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+
+  /* Status-tinted dot used in list leading positions. */
+  .dot {
+    @apply inline-block size-2 shrink-0 rounded-full;
   }
 
   .ledger-panel {
@@ -734,12 +752,7 @@ body {
     box-shadow: var(--shadow-card);
   }
   .ledger-panel::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(180deg, rgb(255 255 255 / 0.07), transparent 28%);
-    opacity: 0.6;
+    content: none;
   }
   .ledger-header {
     @apply relative z-[1] flex items-center justify-between gap-3 px-4 py-3;
@@ -765,38 +778,43 @@ body {
   .dashboard-band {
     @apply relative overflow-hidden border border-surface-border px-5 py-5 bg-surface-card;
     border-radius: 20px;
-    background-image:
-      linear-gradient(120deg, rgb(var(--c-accent) / 0.045), transparent 52%, rgb(var(--c-group-savings) / 0.04));
+    background-image: radial-gradient(100% 80% at 0% 0%, rgb(var(--c-accent) / 0.06), transparent 60%);
     box-shadow: var(--shadow-card);
   }
   .dashboard-band::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(180deg, rgb(255 255 255 / 0.09), transparent 30%);
-    opacity: 0.5;
+    content: none;
   }
   .dashboard-band > * {
     position: relative;
     z-index: 1;
   }
   .app-chrome {
-    background: rgb(var(--c-surface) / 0.78);
-    backdrop-filter: blur(40px) saturate(180%);
-    -webkit-backdrop-filter: blur(40px) saturate(180%);
+    background: rgb(var(--c-surface) / 0.8);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
     padding-top: max(env(safe-area-inset-top), 0px);
   }
   .app-sidebar {
-    background: rgb(var(--c-surface-card) / 0.55);
-    border-right: 1px solid rgb(var(--c-ink) / 0.08);
-    backdrop-filter: blur(24px) saturate(160%);
-    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    background: rgb(var(--c-surface));
+    border-right: 1px solid rgb(var(--c-surface-border) / 0.8);
   }
   .nav-dock {
-    background:
-      linear-gradient(180deg, rgb(var(--c-surface-card) / 0.76), rgb(var(--c-surface-card) / 0.56)),
-      linear-gradient(110deg, rgb(var(--c-accent) / 0.14), transparent 42%, rgb(var(--c-group-savings) / 0.10));
+    background: rgb(var(--c-surface-card) / 0.82);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgb(var(--c-surface-border) / 0.9);
+    box-shadow: var(--shadow-pop);
+  }
+  .fab {
+    @apply relative inline-grid place-items-center rounded-full text-white transition
+      active:scale-95 focus-ring;
+    background: var(--gradient-brand);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.3),
+      0 8px 20px -8px rgb(var(--c-accent) / 0.7);
+  }
+  .fab:hover {
+    filter: brightness(1.06);
   }
   .thumb-rise {
     padding-bottom: calc(env(safe-area-inset-bottom) + 0.5rem);

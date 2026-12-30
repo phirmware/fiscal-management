@@ -18,6 +18,20 @@ export interface SetAsideMonth {
 }
 
 const RESERVE_KINDS = new Set<AccountKind>(["savings", "investment", "pension", "crypto"]);
+
+/**
+ * First month the app could see account activity: the earliest account
+ * creation, balance snapshot or movement. Before it, "nothing moved" means
+ * "not tracked", not "missed".
+ */
+export function wealthTrackedFrom(wealth: WealthState): Month | null {
+  return (
+    [...wealth.accounts.map((a) => a.createdAt), ...wealth.snapshots.map((x) => x.date), ...wealth.movements.map((m) => m.date)]
+      .filter(Boolean)
+      .map((d) => d.slice(0, 7))
+      .sort()[0] ?? null
+  );
+}
 const GROWTH_KINDS = new Set<AccountKind>(["investment", "pension", "crypto"]);
 
 /**

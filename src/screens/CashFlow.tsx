@@ -8,6 +8,7 @@ import { formatGBP, roundMoney } from "../app/utils/money.js";
 import { currentMonth } from "../app/state.js";
 import { addMonths, monthLabel, shortMonthLabel } from "../app/utils/month.js";
 import { CashFlowChart } from "../components/CashFlowChart.js";
+import { FlowSection } from "./Flow.js";
 
 const rise = (i: number) => ({ "--rise-i": i }) as CSSProperties;
 
@@ -104,6 +105,7 @@ export function CashFlowScreen() {
         <p className="mt-1 text-[12px] text-ink-muted">
           {totals.rate === null ? "No income recorded" : `${Math.round(totals.rate * 100)}% of income kept`} ·{" "}
           {monthLabel(active[0]!.month)} – {monthLabel(active[active.length - 1]!.month)}
+          {active.some((m) => m.month === inProgress) && " (this month so far)"}
         </p>
         <div className="hero-metrics mt-5">
           <div className="metric-tile">
@@ -115,6 +117,9 @@ export function CashFlowScreen() {
             <div className="mt-2 stat-num text-[18px] font-semibold text-ink">{formatGBP(statTotals.totalOut / n)}</div>
           </div>
         </div>
+        {stats !== active && (
+          <p className="mt-2 text-[11px] text-ink-muted">Averages use {stats.length} complete months.</p>
+        )}
       </section>
 
       <section className="dashboard-band rise" style={rise(1)}>
@@ -127,7 +132,9 @@ export function CashFlowScreen() {
         <CashFlowChart points={series} />
       </section>
 
-      <section className="dashboard-band rise" style={rise(2)}>
+      <FlowSection style={rise(2)} />
+
+      <section className="dashboard-band rise" style={rise(3)}>
         <h2 className="section-title mb-4">Savings rate by month</h2>
         <ul role="list" className="flex flex-col gap-2">
           {active
@@ -164,7 +171,7 @@ export function CashFlowScreen() {
         </p>
       </section>
 
-      <section className="grid grid-cols-2 gap-3 rise" style={rise(3)}>
+      <section className="grid grid-cols-2 gap-3 rise" style={rise(4)}>
         <Tile
           label="Needs share"
           value={statTotals.spending > 0 ? `${Math.round((statTotals.needs / statTotals.spending) * 100)}%` : "—"}

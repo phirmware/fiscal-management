@@ -1,5 +1,6 @@
 import type { Screen } from "../app/store.js";
 import { useAppStore } from "../app/store.js";
+import { PlusIcon, openQuickAdd } from "./QuickAdd.js";
 
 interface NavItem {
   id: Screen;
@@ -89,63 +90,38 @@ export function BottomNav() {
       className="fixed bottom-0 left-1/2 z-30 -translate-x-1/2 w-full max-w-phone
         thumb-rise pt-2 px-3 print:hidden lg:hidden"
     >
-      <nav
-        className="card-glass nav-dock px-2 py-2"
-        style={{ boxShadow: "var(--shadow-pop)" }}
-        aria-label="Primary"
-      >
-        <ul role="list" className="grid grid-cols-5">
-          {NAV_ITEMS.map((item) => {
-            const active = item.id === screen;
-            return (
-              <li key={item.id} className="flex">
-                <button
-                  type="button"
-                  onClick={() => setSelectedScreen(item.id)}
-                  className="tap w-full relative flex flex-col items-center justify-center gap-0.5
-                    py-1.5 rounded-2xl transition"
-                  aria-current={active ? "page" : undefined}
-                  aria-label={item.label}
-                >
-                  {active && (
-                    <span
-                      className="absolute inset-x-2 top-1 h-px rounded-full"
-                      style={{
-                        background:
-                          "linear-gradient(90deg, transparent, rgb(var(--c-accent) / 0.78), transparent)",
-                      }}
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span
-                    className={`flex items-center justify-center transition-all duration-300
-                      ${
-                        active
-                          ? "px-3.5 py-1 rounded-full bg-accent/15 text-accent scale-105"
-                          : "px-2 py-1 text-ink-muted scale-100"
-                      }`}
-                    style={
-                      active
-                        ? {
-                            boxShadow: "inset 0 0 0 1px rgb(var(--c-accent) / 0.18)",
-                            transitionTimingFunction: "cubic-bezier(0.34, 1.56, 0.64, 1)",
-                          }
-                        : undefined
-                    }
+      <div className="flex items-center gap-2">
+        <nav className="nav-dock min-w-0 flex-1 rounded-[26px] p-1.5" aria-label="Primary">
+          <ul role="list" className="grid grid-cols-5">
+            {NAV_ITEMS.map((item) => {
+              const active = item.id === screen;
+              return (
+                <li key={item.id} className="flex">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedScreen(item.id)}
+                    className={`tap relative flex w-full flex-col items-center justify-center gap-0.5 rounded-[20px] py-1.5 transition focus-ring
+                      ${active ? "bg-accent/[0.14] text-accent" : "text-ink-muted hover:text-ink"}`}
+                    aria-current={active ? "page" : undefined}
+                    aria-label={item.label}
                   >
-                    <item.Icon className="w-6 h-6 shrink-0" />
-                  </span>
-                  <span
-                    className={`text-[11px] font-medium ${active ? "text-ink" : "text-ink-muted"}`}
-                  >
-                    {item.label}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+                    <item.Icon className="size-6 shrink-0" />
+                    <span className={`text-[11px] font-medium ${active ? "text-ink" : ""}`}>{item.label}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        <button
+          type="button"
+          onClick={() => openQuickAdd()}
+          className="fab size-[60px] shrink-0"
+          aria-label="New entry"
+        >
+          <PlusIcon className="size-6" />
+        </button>
+      </div>
     </div>
   );
 }

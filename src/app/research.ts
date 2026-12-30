@@ -91,6 +91,11 @@ export const RESEARCH = {
       "Gollwitzer & Sheeran (2006), Advances in Experimental Social Psychology",
       "'If X, then I will Y' plans raise goal achievement (medium-to-large effect).",
     ),
+    earmarking: cite(
+      { partitionedAccounts: 2 },
+      "Soman & Cheema (2011), Journal of Marketing Research 48(SPL)",
+      "Earmarked money split into separate accounts, with a visual reminder of the goal, was saved at a higher rate in a field study.",
+    ),
     emergencyMonths: cite({ min: 3, max: 6 }, "MoneyHelper — Emergency savings: how much is enough?", "Months of essential outgoings."),
   },
 
@@ -109,6 +114,7 @@ export const RESEARCH_SOURCES: { label: string; url: string }[] = [
   { label: "UBS Global Investment Returns Yearbook 2025", url: "https://www.ubs.com/content/dam/assets/wm/static/cio/documents/giry-2025-summary-public.pdf" },
   { label: "Mr Money Mustache — savings rate maths", url: "https://www.mrmoneymustache.com/2012/01/13/the-shockingly-simple-math-behind-early-retirement/" },
   { label: "Thaler & Benartzi — Save More Tomorrow", url: "https://www.journals.uchicago.edu/doi/abs/10.1086/380085" },
+  { label: "Soman & Cheema (2011) — earmarking and partitioning", url: "https://doi.org/10.1509/jmkr.48.SPL.S14" },
   { label: "MoneyHelper — emergency savings", url: "https://www.moneyhelper.org.uk/en/savings/types-of-savings/emergency-savings-how-much-is-enough" },
   { label: "HMRC — normal minimum pension age", url: "https://www.gov.uk/government/publications/increasing-normal-minimum-pension-age/increasing-normal-minimum-pension-age" },
   { label: "gov.uk — State Pension age timetable", url: "https://www.gov.uk/government/publications/state-pension-age-timetable/state-pension-age-timetable" },

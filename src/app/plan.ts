@@ -2,7 +2,7 @@ import { computeMonth, createMonthCache } from "../engine.js";
 import type { BudgetState, IsoDate, Month, Transaction } from "../types.js";
 import { monthBreakdown } from "./derived.js";
 import { RESEARCH } from "./research.js";
-import { setAsideSeries } from "./setAside.js";
+import { setAsideSeries, wealthTrackedFrom } from "./setAside.js";
 import type { Movement, WealthState } from "./state.js";
 import { roundMoney } from "./utils/money.js";
 import { addMonths, monthsBetween } from "./utils/month.js";
@@ -400,11 +400,11 @@ export interface Habit {
   detail: string;
   /** Consecutive months, ending with the latest complete month, that met the bar. */
   streak: number;
-  /** Last up-to-six complete months, oldest first. */
-  recent: { month: Month; met: boolean }[];
+  /** Last up-to-six complete months, oldest first. `null` = before account tracking began. */
+  recent: { month: Month; met: boolean | null }[];
 }
 
-function streakOf(flags: boolean[]): number {
+function streakOf(flags: (boolean | null)[]): number {
   let n = 0;
   for (let i = flags.length - 1; i >= 0 && flags[i]; i--) n++;
   return n;
@@ -427,7 +427,10 @@ export function habits({ budget, wealth, today }: PlanInput): Habit[] {
   const cache = createMonthCache();
   const setAside = new Map(setAsideSeries(budget, wealth, first, last).map((m) => [m.month, m]));
   const snapshotMonths = new Set(wealth.snapshots.map((s) => s.date.slice(0, 7)));
-  const recentOf = (fn: (m: Month) => boolean) => months.slice(-6).map((month) => ({ month, met: fn(month) }));
+  // Account habits can't be missed before any account existed — those months are "not tracked".
+  const trackedFrom = wealthTrackedFrom(wealth);
+  const tracked = (fn: (m: Month) => boolean) => (m: Month) => (trackedFrom !== null && m >= trackedFrom ? fn(m) : null);
+  const recentOf = (fn: (m: Month) => boolean | null) => months.slice(-6).map((month) => ({ month, met: fn(month) }));
 
   const rule = RESEARCH.ruleOfThumb.savingsRate;
   const meets = {
@@ -441,7 +444,7 @@ export function habits({ budget, wealth, today }: PlanInput): Habit[] {
     checkIn: (m: Month) => snapshotMonths.has(m),
     logging: (m: Month) => loggedDays(budget, m) >= 15,
   };
-  const make = (id: Habit["id"], label: string, detail: string, fn: (m: Month) => boolean): Habit => ({
+  const make = (id: Habit["id"], label: string, detail: string, fn: (m: Month) => boolean | null): Habit => ({
     id,
     label,
     detail,
@@ -450,10 +453,10 @@ export function habits({ budget, wealth, today }: PlanInput): Habit[] {
   });
 
   return [
-    make("pay-yourself-first", "Pay yourself first", "Money actually moved into savings or investments", meets.first),
+    make("pay-yourself-first", "Pay yourself first", "Money actually moved into savings or investments", tracked(meets.first)),
     make("savings-rate", `Keep ${Math.round(rule * 100)}% of income`, "Rule of thumb, not a proven optimum", meets.rate),
     make("under-budget", "Stay within budget", "Needs + Wants spending at or under what you planned", meets.budget),
-    make("check-in", "Monthly balance check-in", "Update account balances at least once a month", meets.checkIn),
+    make("check-in", "Monthly balance check-in", "Update account balances at least once a month", tracked(meets.checkIn)),
     make("logging", "Log as you go", "Spending recorded on 15+ days in the month", meets.logging),
   ];
 }

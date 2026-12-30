@@ -170,7 +170,8 @@ export function PlanPanel() {
               />
             </div>
             <p className="mt-1 text-[12px] text-ink-muted">
-              Blank uses your typical monthly surplus ({gbp0(plan.baseline.surplus)}).
+              Blank uses your typical monthly surplus ({gbp0(plan.baseline.surplus)}, median of the last {plan.dataMonths}{" "}
+              finished months).
             </p>
           </div>
           <div>
@@ -326,11 +327,16 @@ export function PlanPanel() {
                     className="mt-1 flex justify-end gap-1"
                     role="img"
                     aria-label={`Last ${h.recent.length} months: ${h.recent
-                      .map((r) => `${shortMonthLabel(r.month)} ${r.met ? "met" : "missed"}`)
+                      .map((r) => `${shortMonthLabel(r.month)} ${r.met === null ? "not tracked" : r.met ? "met" : "missed"}`)
                       .join(", ")}`}
                   >
                     {h.recent.map((r) => (
-                      <span key={r.month} className={`size-2.5 rounded-full ${r.met ? "bg-status-ok" : "bg-ink/15"}`} />
+                      <span
+                        key={r.month}
+                        className={`size-2.5 rounded-full ${
+                          r.met === null ? "border border-dashed border-ink/30" : r.met ? "bg-status-ok" : "bg-ink/15"
+                        }`}
+                      />
                     ))}
                   </div>
                 </div>

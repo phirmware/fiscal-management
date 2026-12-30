@@ -28,6 +28,7 @@ function AlertIcon({ className }: { className?: string }) {
 export function OverspendPrompt({ rows, month }: OverspendPromptProps) {
   const [openFor, setOpenFor] = useState<OverspendRow | null>(null);
   const goToBudget = useAppStore((s) => s.setSelectedScreen);
+  const screen = useAppStore((s) => s.selectedScreen);
 
   if (rows.length === 0) return null;
 
@@ -76,15 +77,17 @@ export function OverspendPrompt({ rows, month }: OverspendPromptProps) {
         ))}
       </ul>
 
-      <div className="mt-3 text-[12px]">
-        <button
-          type="button"
-          className="font-medium text-accent hover:underline underline-offset-2"
-          onClick={() => goToBudget("budget")}
-        >
-          See the Budget screen →
-        </button>
-      </div>
+      {screen !== "budget" && (
+        <div className="mt-3 text-[12px]">
+          <button
+            type="button"
+            className="font-medium text-accent hover:underline underline-offset-2"
+            onClick={() => goToBudget("budget")}
+          >
+            See the Budget screen →
+          </button>
+        </div>
+      )}
 
       <ReallocationDialog row={openFor} month={month} onClose={() => setOpenFor(null)} />
     </section>

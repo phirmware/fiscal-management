@@ -10,6 +10,8 @@ import { formatGBP, roundMoney } from "../app/utils/money.js";
 import { AnimatedGBP } from "../components/AnimatedNumber.js";
 import { CategoryRow } from "../components/CategoryRow.js";
 import { OverspendPrompt } from "../components/OverspendPrompt.js";
+import { spendStatus } from "../components/SpendHero.js";
+import { StatTiles } from "../components/StatTiles.js";
 import { ReallocationDialog } from "../components/ReallocationDialog.js";
 import { ReleaseDialog } from "../components/ReleaseDialog.js";
 import { Modal } from "../components/Modal.js";
@@ -36,6 +38,7 @@ export function BudgetScreen() {
     () => monthBreakdown(effective, monthSummary),
     [effective, monthSummary],
   );
+  const spend = spendStatus(breakdown);
   const unresolved = unresolvedOverspends(rows);
   const releases = useMemo(
     () => unresolvedReleases(effective, month, releaseAcks),
@@ -63,7 +66,7 @@ export function BudgetScreen() {
       <section className="card-hero p-6 rise" style={{ "--rise-i": 0 } as React.CSSProperties}>
         <div className="relative">
           <div className="section-row">
-            <span className="section-eyebrow">Unallocated this month</span>
+            <span className="section-eyebrow">Not yet assigned</span>
             <button type="button" className="btn-secondary btn-sm" onClick={() => setAddOpen(true)}>
               + Category
             </button>
@@ -77,31 +80,29 @@ export function BudgetScreen() {
               <AnimatedGBP value={monthSummary.unallocated} />
             </h2>
           </div>
-          <div className="mt-5 grid grid-cols-3 gap-2.5 max-[380px]:grid-cols-1">
-            <div className="metric-tile">
-              <div className="section-eyebrow text-ink-muted truncate">Budgeted</div>
-              <div className="mt-1.5 text-[16px] font-semibold stat-num text-ink">
-                {formatGBP(monthSummary.totalBudgeted)}
-              </div>
-            </div>
-            <div className="metric-tile text-center">
-              <div className="section-eyebrow text-ink-muted truncate">Spent</div>
-              <div className="mt-1.5 text-[16px] font-semibold stat-num text-ink">
-                {formatGBP(monthSummary.totalSpent)}
-              </div>
-            </div>
-            <div className="metric-tile text-right">
-              <div className="section-eyebrow text-ink-muted truncate">Left</div>
-              <div
-                className={`mt-1.5 text-[16px] font-semibold stat-num ${
-                  breakdown.leftToSpend < 0 ? "text-status-over" : "text-status-ok"
-                }`}
-              >
-                {breakdown.leftToSpend < 0 ? "−" : ""}
-                {formatGBP(Math.abs(breakdown.leftToSpend))}
-              </div>
-            </div>
-          </div>
+          <p className="mt-2 text-[13px]/5 text-ink-muted stat-num">
+            {formatGBP(monthSummary.income)} income · {formatGBP(monthSummary.totalBudgeted)} budgeted
+            {breakdown.savingsAllocated > 0 && <> (incl. {formatGBP(breakdown.savingsAllocated)} savings)</>}
+          </p>
+          <StatTiles
+            className="mt-5"
+            items={[
+              { label: "Spending budget", value: formatGBP(spend.reference) },
+              { label: "Spent", value: formatGBP(breakdown.spendingSpent) },
+              {
+                label: "Left",
+                value: `${breakdown.leftToSpend < 0 ? "−" : ""}${formatGBP(Math.abs(breakdown.leftToSpend))}`,
+                tone: spend.cssVar,
+              },
+            ]}
+          />
+          {breakdown.spendingCarry !== 0 && (
+            <p className="mt-2 text-[11px]/4 text-ink-muted stat-num">
+              Spending budget is {formatGBP(breakdown.spendingBudget)} budgeted {breakdown.spendingCarry < 0 ? "−" : "+"}{" "}
+              {formatGBP(Math.abs(breakdown.spendingCarry))}{" "}
+              {breakdown.spendingCarry < 0 ? "unpaid overspend from earlier months" : "carried in from Pots"}.
+            </p>
+          )}
         </div>
       </section>
 
@@ -205,7 +206,7 @@ export function BudgetScreen() {
                     className="text-[11px] font-semibold mt-0.5"
                     style={{ color: `rgb(var(${groupVar}))` }}
                   >
-                    {sharePct}% used
+                    {sharePct}% {g === "Savings" ? "moved" : "used"}
                   </div>
                 )}
               </div>

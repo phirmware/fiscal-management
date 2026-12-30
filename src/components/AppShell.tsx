@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 import { useAppStore } from "../app/store.js";
 import type { Screen } from "../app/store.js";
 import { BottomNav, SideNav } from "./BottomNav.js";
+import { BrandMark } from "./Brand.js";
 import { MonthSwitcher } from "./MonthSwitcher.js";
+import { PlusIcon, QuickAddHost, openQuickAdd } from "./QuickAdd.js";
 
 function SettingsIcon({ className }: { className?: string }) {
   return (
@@ -34,11 +36,24 @@ export function AppShell({ children }: { children: ReactNode }) {
   const onSettings = screen === "settings";
   return (
     <div className="isolate relative flex min-h-full flex-col antialiased lg:pl-64">
-      <aside className="app-sidebar fixed inset-y-0 left-0 z-20 flex w-64 flex-col gap-8 px-4 py-6 max-lg:hidden print:hidden">
-        <div className="flex items-center gap-2.5 px-3">
-          <img src="/icon.svg" alt="" className="size-7 shrink-0 rounded-lg" />
-          <span className="text-[15px] font-semibold tracking-tight text-ink">Budget</span>
+      <aside className="app-sidebar fixed inset-y-0 left-0 z-20 flex w-64 flex-col gap-6 px-4 py-6 max-lg:hidden print:hidden">
+        <div className="flex items-center gap-3 px-2">
+          <BrandMark className="size-9 rounded-xl" />
+          <div className="min-w-0">
+            <p className="text-[15px]/5 font-semibold tracking-tight text-ink">Fiscal</p>
+            <p className="truncate text-xs/4 text-ink-muted">Your money, past to future</p>
+          </div>
         </div>
+        <button
+          type="button"
+          onClick={() => openQuickAdd()}
+          className="btn-accent w-full justify-start px-3 py-2.5"
+          title="New entry (N)"
+        >
+          <PlusIcon className="size-4 shrink-0" />
+          New entry
+          <kbd className="ml-auto rounded-md bg-black/15 px-1.5 font-sans text-[11px]/5 font-semibold">N</kbd>
+        </button>
         <SideNav />
         <div className="mt-auto">
           <button
@@ -64,7 +79,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           after:content-[''] after:absolute after:inset-x-0 after:bottom-0
           after:h-px after:bg-surface-border/60"
       >
-        <div className="mx-auto flex max-w-phone items-center gap-2 px-4 pb-3.5 pt-3 lg:max-w-content lg:gap-6 lg:px-8 lg:py-4">
+        <div className="mx-auto flex max-w-phone items-center gap-2 px-4 pb-3 pt-3 lg:max-w-content lg:gap-6 lg:px-8 lg:py-4">
+          <BrandMark className="size-10 rounded-[14px] lg:hidden" />
           <h1 className="min-w-0 flex-1 truncate text-2xl font-semibold tracking-tight text-ink max-lg:hidden">
             {SCREEN_TITLES[screen]}
           </h1>
@@ -76,7 +92,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={() => setSelectedScreen(onSettings ? "home" : "settings")}
             className={`btn-icon !min-h-[52px] !min-w-[52px] rounded-[18px] border transition lg:hidden
               ${onSettings ? "bg-accent/15 text-accent border-accent/25" : "bg-surface-card/60 border-surface-border/70 text-ink-soft"}`}
-            style={{ boxShadow: "var(--shadow-card)" }}
             aria-label={onSettings ? "Close settings" : "Settings"}
             aria-pressed={onSettings}
           >
@@ -88,6 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main className="flex-1 overflow-y-auto px-4 pb-32 pt-6 lg:px-8 lg:pb-16 lg:pt-8">{children}</main>
       </div>
       <BottomNav />
+      <QuickAddHost />
     </div>
   );
 }

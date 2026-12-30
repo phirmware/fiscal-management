@@ -58,6 +58,7 @@ export default {
       },
       fontFamily: {
         sans: [
+          '"Inter Variable"',
           "system-ui",
           "-apple-system",
           "Segoe UI",
@@ -66,12 +67,13 @@ export default {
           "Arial",
           "sans-serif",
         ],
+        display: ['"Instrument Serif"', "ui-serif", "Georgia", "serif"],
       },
       fontSize: {
-        "display-2xl": ["3.5rem", { lineHeight: "1", letterSpacing: "-0.025em", fontWeight: "740" }],
-        "display-xl": ["2.75rem", { lineHeight: "1.05", letterSpacing: "-0.022em", fontWeight: "740" }],
-        "display-lg": ["2.25rem", { lineHeight: "1.1", letterSpacing: "-0.02em", fontWeight: "720" }],
-        "display-md": ["1.625rem", { lineHeight: "1.15", letterSpacing: "-0.015em", fontWeight: "720" }],
+        "display-2xl": ["3.5rem", { lineHeight: "1", letterSpacing: "-0.035em", fontWeight: "600" }],
+        "display-xl": ["2.75rem", { lineHeight: "1.05", letterSpacing: "-0.032em", fontWeight: "600" }],
+        "display-lg": ["2.25rem", { lineHeight: "1.1", letterSpacing: "-0.028em", fontWeight: "600" }],
+        "display-md": ["1.625rem", { lineHeight: "1.15", letterSpacing: "-0.022em", fontWeight: "600" }],
       },
       maxWidth: {
         phone: "30rem",

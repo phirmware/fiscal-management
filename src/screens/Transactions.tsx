@@ -9,6 +9,8 @@ import { friendlyDayLabel, monthLabel, todayIso } from "../app/utils/month.js";
 import { AnimatedGBP } from "../components/AnimatedNumber.js";
 import { ConvertToMoves } from "../components/ConvertToMoves.js";
 import { EntryModal } from "../components/EntryModal.js";
+import { Select } from "../components/Select.js";
+import { StatTiles } from "../components/StatTiles.js";
 import type { EditTarget, Prefill } from "../components/EntryModal.js";
 import { Modal } from "../components/Modal.js";
 import { showToast } from "../components/Toast.js";
@@ -30,6 +32,15 @@ function SearchIcon({ className }: { className?: string }) {
 }
 
 type TypeFilter = "all" | "spend" | "income" | "transfer" | "expense" | "move";
+
+const TYPE_FILTERS: { id: TypeFilter; label: string; hero: string }[] = [
+  { id: "all", label: "All", hero: "Out in" },
+  { id: "spend", label: "Spending", hero: "Budget spending in" },
+  { id: "income", label: "Income", hero: "Received in" },
+  { id: "transfer", label: "Transfers", hero: "Transferred in" },
+  { id: "expense", label: "Off-budget", hero: "Off-budget spending in" },
+  { id: "move", label: "Moves", hero: "Moved between categories in" },
+];
 
 type Entry =
   | { kind: "spend"; id: string; date: string; loggedAt: number; t: Transaction }
@@ -126,6 +137,16 @@ export function TransactionsScreen() {
   const spentTotal = roundMoney(list.reduce((s, e) => s + (e.kind === "spend" ? e.t.amount : 0), 0));
   const incomeTotal = roundMoney(monthEntries.reduce((s, e) => s + (e.kind === "income" ? e.m.amount : 0), 0));
   const offBudgetTotal = roundMoney(monthEntries.reduce((s, e) => s + (e.kind === "expense" ? e.m.amount : 0), 0));
+  const amountOf = (e: Entry) => (e.kind === "spend" ? e.t.amount : e.kind === "move" ? e.mv.amount : e.m.amount);
+  const sumOf = (kinds: Entry["kind"][]) => roundMoney(list.reduce((s, e) => s + (kinds.includes(e.kind) ? amountOf(e) : 0), 0));
+  const budgetSpendTotal = roundMoney(monthSpends.reduce((s, e) => s + e.t.amount, 0));
+  const unfiltered = filterCat === "all" && typeFilter === "all" && query.trim() === "";
+  const hero =
+    filterCat !== "all"
+      ? { label: `Spent on ${categoriesById.get(filterCat)?.name ?? "category"}`, value: spentTotal }
+      : typeFilter === "all"
+        ? { label: `Out in ${monthLabel(month)}`, value: sumOf(["spend", "expense"]) }
+        : { label: `${TYPE_FILTERS.find((t) => t.id === typeFilter)!.hero} ${monthLabel(month)}`, value: sumOf([typeFilter]) };
   const counts = {
     all: monthEntries.length,
     spend: monthSpends.length,
@@ -199,52 +220,39 @@ export function TransactionsScreen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <section
-        className="card-hero p-6 rise"
-        style={{ "--rise-i": 0 } as React.CSSProperties}
-      >
+      <section className="card-hero p-6 rise" style={{ "--rise-i": 0 } as React.CSSProperties}>
         <div className="section-row">
-          <span className="section-eyebrow">Spent in {monthLabel(month)}</span>
+          <span className="section-eyebrow">{hero.label}</span>
           <button type="button" className="btn-secondary btn-sm" onClick={() => openEntry(null)} disabled={!canAdd}>
             + Add
           </button>
         </div>
-        <div className="mt-2">
-          <h2 className="text-display-xl text-balance-gradient stat-num">
-            <AnimatedGBP value={spentTotal} />
-          </h2>
-        </div>
-        <div className="text-[12px] text-ink-muted mt-1">
+        <h2 className="mt-2 text-display-xl text-balance-gradient stat-num">
+          <AnimatedGBP value={hero.value} />
+        </h2>
+        <p className="mt-1 text-[12px] text-ink-muted stat-num">
           {list.length} {list.length === 1 ? "entry" : "entries"}
           {filterCat !== "all" && (
             <>
               {" "}· filtered to{" "}
-              <span className="text-ink-soft font-medium">
-                {categoriesById.get(filterCat)?.name ?? "unknown"}
-              </span>
+              <span className="text-ink-soft font-medium">{categoriesById.get(filterCat)?.name ?? "unknown"}</span>
             </>
           )}
           {query.trim() !== "" && (
             <>
-              {" "}· matching{" "}
-              <span className="text-ink-soft font-medium">“{query.trim()}”</span>
+              {" "}· matching <span className="text-ink-soft font-medium">“{query.trim()}”</span>
             </>
           )}
-        </div>
-        {hasAccounts && (incomeTotal > 0 || offBudgetTotal > 0) && (
-          <div className="hero-metrics mt-5">
-            <div className="metric-tile">
-              <div className="truncate text-[12px] font-semibold text-ink-soft">Money in</div>
-              <div className="mt-2 stat-num text-[18px] font-semibold text-status-ok">+{formatGBP(incomeTotal)}</div>
-            </div>
-            <div className="metric-tile">
-              <div className="truncate text-[12px] font-semibold text-ink-soft">Off-budget spend</div>
-              <div className="mt-2 stat-num text-[18px] font-semibold text-ink">
-                {offBudgetTotal > 0 ? "−" : ""}
-                {formatGBP(offBudgetTotal)}
-              </div>
-            </div>
-          </div>
+        </p>
+        {hasAccounts && unfiltered && (incomeTotal > 0 || offBudgetTotal > 0) && (
+          <StatTiles
+            className="mt-5"
+            items={[
+              { label: "Money in", value: `+${formatGBP(incomeTotal)}`, tone: "--c-status-ok" },
+              { label: "Budget spend", value: formatGBP(budgetSpendTotal) },
+              { label: "Off-budget", value: formatGBP(offBudgetTotal) },
+            ]}
+          />
         )}
       </section>
 
@@ -296,64 +304,48 @@ export function TransactionsScreen() {
       )}
 
       {canAdd && (
-        <div
-          className="-mx-4 px-4 overflow-x-auto no-scrollbar rise"
-          style={{ "--rise-i": 2 } as React.CSSProperties}
-          role="tablist"
-          aria-label="Filter activity"
-        >
-          <div className="flex gap-2 pb-1 min-w-min">
-            {counts.income > 0 || counts.transfer > 0 || counts.expense > 0 || counts.move > 0 || typeFilter !== "all" ? (
-              (["all", "spend", "income", "transfer", "expense", "move"] as const)
-                .filter((t) => t === "all" || t === "spend" || counts[t] > 0 || typeFilter === t)
-                .map((t) => (
-                <FilterChip
-                  key={t}
-                  label={
-                    t === "all"
-                      ? "All"
-                      : t === "spend"
-                        ? "Spending"
-                        : t === "income"
-                          ? "Income"
-                          : t === "transfer"
-                            ? "Transfers"
-                            : t === "expense"
-                              ? "Off-budget"
-                              : "Moves"
-                  }
-                  count={counts[t]}
-                  active={filterCat === "all" && typeFilter === t}
-                  onClick={() => {
-                    setFilterCat("all");
-                    setTypeFilter(t);
-                  }}
-                />
-              ))
-            ) : (
-              <FilterChip
-                label="All"
-                count={monthEntries.length}
-                active={filterCat === "all"}
-                onClick={() => setFilterCat("all")}
-              />
-            )}
-            {(typeFilter === "all" || typeFilter === "spend") &&
-              budget.categories.map((c) => {
-                const count = countsByCat.get(c.id) ?? 0;
-                if (count === 0 && filterCat !== c.id) return null;
-                return (
-                  <FilterChip
-                    key={c.id}
-                    label={c.name}
-                    count={count}
-                    active={filterCat === c.id}
-                    group={c.group}
-                    onClick={() => setFilterCat(filterCat === c.id ? "all" : c.id)}
-                  />
-                );
-              })}
+        <div className="flex flex-col gap-2 rise sm:flex-row sm:items-center" style={{ "--rise-i": 2 } as React.CSSProperties}>
+          <div className="-mx-4 min-w-0 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:flex-1 sm:px-0">
+            <div className="seg inline-flex min-w-full" role="tablist" aria-label="Filter by type">
+              {TYPE_FILTERS.filter((t) => t.id === "all" || t.id === "spend" || counts[t.id] > 0 || typeFilter === t.id).map(
+                (t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={typeFilter === t.id}
+                    onClick={() => {
+                      setFilterCat("all");
+                      setTypeFilter(t.id);
+                    }}
+                    className="seg-btn flex-1 whitespace-nowrap px-2.5 sm:px-3"
+                  >
+                    {t.label}
+                  </button>
+                ),
+              )}
+            </div>
           </div>
+          {(typeFilter === "all" || typeFilter === "spend") && (countsByCat.size > 0 || filterCat !== "all") && (
+            <div className="sm:w-56">
+              <Select
+                name="activity-category"
+                aria-label="Filter by category"
+                value={filterCat}
+                onChange={(e) => setFilterCat(e.target.value)}
+                className="!py-2.5 !text-[14px]"
+              >
+                <option value="all">All categories</option>
+                {budget.categories
+                  .filter((c) => (countsByCat.get(c.id) ?? 0) > 0 || filterCat === c.id)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({countsByCat.get(c.id) ?? 0})
+                    </option>
+                  ))}
+              </Select>
+            </div>
+          )}
         </div>
       )}
 
@@ -600,56 +592,6 @@ const GROUP_VAR: Record<string, string> = {
   Wants: "--c-group-wants",
   Savings: "--c-group-savings",
 };
-
-function FilterChip({
-  label,
-  count,
-  active,
-  group,
-  onClick,
-}: {
-  label: string;
-  count: number;
-  active: boolean;
-  group?: string;
-  onClick: () => void;
-}) {
-  const varName = group ? GROUP_VAR[group] ?? "--c-accent" : "--c-accent";
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      className={`whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] font-semibold
-        tracking-tight transition active:scale-[0.96] focus-ring border
-        flex items-center gap-1.5
-        ${
-          active
-            ? "text-ink"
-            : "bg-surface-card text-ink-soft border-surface-border hover:text-ink"
-        }`}
-      style={
-        active
-          ? {
-              background: `rgb(var(${varName}) / 0.14)`,
-              borderColor: `rgb(var(${varName}) / 0.35)`,
-              color: `rgb(var(${varName}))`,
-            }
-          : undefined
-      }
-    >
-      <span>{label}</span>
-      <span
-        className={`stat-num text-[11px] font-semibold ${
-          active ? "" : "text-ink-muted"
-        }`}
-      >
-        {count}
-      </span>
-    </button>
-  );
-}
 
 function categoryInitials(name: string): string {
   const cleaned = name.trim();

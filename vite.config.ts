@@ -50,11 +50,11 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icon.svg", "apple-touch-icon.svg"],
       manifest: {
-        name: "Budget",
-        short_name: "Budget",
-        description: "Personal budgeting — Pots, Limits, and honest unallocated.",
-        theme_color: "#fafafa",
-        background_color: "#fafafa",
+        name: "Fiscal",
+        short_name: "Fiscal",
+        description: "Your money, past to future — budget, net worth, and projections in one place.",
+        theme_color: "#09090b",
+        background_color: "#09090b",
         display: "standalone",
         orientation: "portrait",
         start_url: "/",
@@ -76,6 +76,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,woff,woff2}"],
+        // Scripts the UI never renders; they still load on demand via unicode-range.
+        globIgnores: ["**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2"],
       },
       devOptions: {
         enabled: false,

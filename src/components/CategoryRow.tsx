@@ -18,13 +18,26 @@ const STATUS_DOT: Record<StatusBucket, string> = {
   empty: "bg-ink-faint",
 };
 
-const STATUS_LABEL: Record<StatusBucket, string> = {
-  ok: "Plenty left",
-  close: "Almost full",
-  full: "Full",
-  over: "Over",
-  empty: "Untracked",
-};
+function statusLabel(row: CategoryRowData): string {
+  const savings = row.group === "Savings";
+  switch (row.status) {
+    case "ok":
+      return savings ? "To move" : "On track";
+    case "close":
+      return savings ? "Nearly moved" : "Running low";
+    case "full":
+      return savings ? "Moved" : "Used up";
+    case "over":
+      return "Over";
+    case "empty":
+      return "Not set";
+  }
+}
+
+// Moving a savings target in full is the plan working, not a warning.
+function toneOf(row: CategoryRowData): StatusBucket {
+  return row.status === "full" && row.group === "Savings" ? "ok" : row.status;
+}
 
 const STATUS_PILL: Record<StatusBucket, string> = {
   ok: "bg-status-okSoft text-status-ok",
@@ -58,7 +71,8 @@ export function CategoryRow({ row, month, onResolveOverspend }: Props) {
   const rawUsedPct = reference <= 0 ? (row.spent > 0 ? 100 : 0) : (row.spent / reference) * 100;
   const usedPct = Math.min(100, rawUsedPct);
   const groupSpine = GROUP_BG[row.group] ?? "bg-ink-faint";
-  const statusVar = STATUS_VAR[row.status];
+  const tone = toneOf(row);
+  const statusVar = STATUS_VAR[tone];
 
   // The input edits the planned budget. This month's moves and overspend
   // fixes sit on top of it, so they aren't baked into the plan on save.
@@ -76,7 +90,7 @@ export function CategoryRow({ row, month, onResolveOverspend }: Props) {
   }
 
   const availableNegative = row.available < 0;
-  const showGlow = row.status === "full" || row.status === "over";
+  const showGlow = tone === "full" || tone === "over";
 
   return (
     <div className="ledger-row">
@@ -111,13 +125,13 @@ export function CategoryRow({ row, month, onResolveOverspend }: Props) {
             </div>
           </div>
           <span
-            className={`pill ${STATUS_PILL[row.status]} gap-1.5 px-2 py-0.5 border border-current/10`}
+            className={`pill ${STATUS_PILL[tone]} gap-1.5 px-2 py-0.5 border border-current/10`}
           >
             <span
-              className={`w-1.5 h-1.5 rounded-full ${STATUS_DOT[row.status]}`}
+              className={`w-1.5 h-1.5 rounded-full ${STATUS_DOT[tone]}`}
               aria-hidden="true"
             />
-            {STATUS_LABEL[row.status]}
+            {statusLabel(row)}
           </span>
         </div>
 
@@ -200,6 +214,7 @@ export function CategoryRow({ row, month, onResolveOverspend }: Props) {
                 {formatGBP(row.budgeted)}
               </button>
             )}
+            {row.group === "Savings" && row.budgeted !== 0 && !editing && <span className="ml-1">moved</span>}
           </div>
           <div className="flex flex-wrap justify-end gap-1.5">
             {row.carryIn !== 0 && (

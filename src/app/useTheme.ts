@@ -15,9 +15,9 @@ function resolveTheme(pref: ThemePreference): AppliedTheme {
 function metaColourFor(theme: AppliedTheme): string {
   switch (theme) {
     case "light":
-      return "#f3f2ed";
+      return "#f6f6f3";
     case "dark":
-      return "#0b0b0f";
+      return "#09090b";
     case "liquid":
       return "#06070d";
     case "ocean":
