@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { computeMonth } from "../engine.js";
 import { coachPlan } from "../app/coach.js";
-import { categoryRows } from "../app/derived.js";
+import { categoryRows, savedAhead } from "../app/derived.js";
 import type { MonthBreakdown } from "../app/derived.js";
 import { useBudgetView } from "../app/effectiveBudget.js";
 import { isSavingsAccount } from "../app/saved.js";
@@ -162,6 +162,16 @@ export function NextMoves({
       title: `Give ${formatGBP(breakdown.notYetAssigned)} a job`,
       detail: "People save more when money is earmarked for a named goal (Soman & Cheema, 2011).",
       cta: "Assign",
+      onClick: () => setScreen("budget"),
+    });
+  } else if (savedAhead(breakdown) >= 1) {
+    moves.push({
+      id: "assign",
+      tone: "--c-status-warn",
+      icon: icons.assign,
+      title: `${formatGBP(savedAhead(breakdown))} saved ahead of next pay`,
+      detail: "You moved more to savings than was left after budgeting. Fine if a card you clear from next pay covers it; otherwise trim a budget.",
+      cta: "Review",
       onClick: () => setScreen("budget"),
     });
   } else if (breakdown.notYetAssigned <= -1) {
