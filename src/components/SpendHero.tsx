@@ -5,7 +5,7 @@ import { monthLabel, todayIso } from "../app/utils/month.js";
 import type { Month } from "../types.js";
 import { AnimatedGBP } from "./AnimatedNumber.js";
 import { InfoButton } from "./Explain.js";
-import { explainLeftToSpend } from "./explanations.js";
+import { explainLeftThisMonth, explainLeftToSpend } from "./explanations.js";
 
 export interface SpendStatus {
   /** Needs + Wants budget plus or minus what's carried in. */
@@ -28,6 +28,11 @@ export function spendStatus(b: MonthBreakdown): SpendStatus {
     ok: { cssVar: "--c-status-ok", label: "On track" },
   }[key];
   return { reference, usedFraction, key, ...meta };
+}
+
+/** Pot surplus carried in (≥ 0) and unpaid overspend carried in (≥ 0), kept apart rather than netted. */
+export function carryParts(b: MonthBreakdown): { surplus: number; debt: number } {
+  return { surplus: roundMoney(b.spendingCarry - b.spendingDebtCarry), debt: roundMoney(-b.spendingDebtCarry) };
 }
 
 /** Days left in `month` including today, or null when it isn't the month in progress. */
@@ -63,7 +68,7 @@ export function SpendHero({
   onSetIncome: () => void;
   onPlan: () => void;
 }) {
-  const { leftToSpend, spendingBudget, spendingSpent, spendingCarry } = breakdown;
+  const { leftToSpend, spendingBudget, spendingSpent } = breakdown;
   const name = monthLabel(month).split(" ")[0];
 
   if (spendingBudget <= 0 && spendingSpent <= 0) {
@@ -97,6 +102,7 @@ export function SpendHero({
   const daysLeft = daysLeftIn(month);
   const perDay = daysLeft && leftToSpend > 0 ? leftToSpend / daysLeft : null;
   const isOver = status.key === "over";
+  const carry = carryParts(breakdown);
 
   return (
     <section className="card-hero p-6 sm:p-7">
@@ -121,6 +127,27 @@ export function SpendHero({
         )}
       </p>
 
+      {breakdown.leftThisMonth !== leftToSpend && (
+        <div className="mt-3 flex items-center gap-2 text-[14px]/5 stat-num">
+          <span
+            className="grid size-6 shrink-0 place-items-center rounded-full bg-ink/[0.06] text-ink-soft"
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round">
+              <rect x="2.5" y="3.5" width="11" height="10" rx="2" />
+              <path d="M2.5 6.5h11M5.5 2v3M10.5 2v3" />
+              <circle cx="8" cy="10" r="1" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
+          <span className="text-ink-muted">From {name}'s budget alone</span>
+          <span className={`font-semibold ${breakdown.leftThisMonth < 0 ? "text-status-over" : "text-ink"}`}>
+            {breakdown.leftThisMonth < 0 ? "−" : ""}
+            {formatGBP(Math.abs(breakdown.leftThisMonth))}
+          </span>
+          <InfoButton explain={() => explainLeftThisMonth(breakdown, name ?? "")} />
+        </div>
+      )}
+
       <div className="mt-5 h-2 overflow-hidden rounded-full bg-ink/[0.08]">
         <div
           className="h-full rounded-full bar-anim transition-[width] duration-500 ease-out"
@@ -135,13 +162,20 @@ export function SpendHero({
         </span>
         <span>{Math.round(Math.min(999, status.usedFraction * 100))}% used</span>
       </div>
-      {spendingCarry !== 0 && (
+      {(carry.surplus > 0 || carry.debt > 0) && (
         <p className="mt-3 border-t border-ink/[0.07] pt-3 text-[12px]/5 text-ink-muted stat-num text-pretty">
-          {formatGBP(spendingBudget)} budgeted {spendingCarry < 0 ? "−" : "+"}{" "}
-          <span className={`font-semibold ${spendingCarry < 0 ? "text-status-over" : "text-ink"}`}>
-            {formatGBP(Math.abs(spendingCarry))}
-          </span>{" "}
-          {spendingCarry < 0 ? "unpaid overspend from earlier months" : "carried in from Pots"}
+          {formatGBP(spendingBudget)} budgeted
+          {carry.surplus > 0 && (
+            <>
+              {" "}+ <span className="font-semibold text-ink">{formatGBP(carry.surplus)}</span> carried in from Pots
+            </>
+          )}
+          {carry.debt > 0 && (
+            <>
+              {" "}− <span className="font-semibold text-status-over">{formatGBP(carry.debt)}</span> unpaid overspend from
+              earlier months
+            </>
+          )}
         </p>
       )}
     </section>

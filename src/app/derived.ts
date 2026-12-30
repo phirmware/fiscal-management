@@ -30,6 +30,13 @@ export interface MonthBreakdown {
   spendingCarry: number;
   /** spendingBudget + spendingCarry − spendingSpent. Equals Σ "available" over all rows. */
   leftToSpend: number;
+  /** Σ negative carry-ins only (unpaid overspend from earlier months); always ≤ 0. */
+  spendingDebtCarry: number;
+  /**
+   * What's left from this month's budget alone: spendingBudget + spendingDebtCarry − spendingSpent.
+   * Pot surpluses carried in are ignored; earlier overspend still counts.
+   */
+  leftThisMonth: number;
   /** Money moved into savings accounts for this budget month. */
   movedToSavings: number;
   /** See `notYetAssigned()`. */
@@ -124,6 +131,7 @@ export function monthBreakdown(monthSummary: MonthSummary, movedToSavings = 0): 
   const budget = roundMoney(monthSummary.totalBudgeted);
   const spent = sumRows(monthSummary, (r) => r.spent);
   const carry = sumRows(monthSummary, (r) => r.carryIn);
+  const debtCarry = sumRows(monthSummary, (r) => Math.min(0, r.carryIn));
   return {
     income: roundMoney(monthSummary.income),
     toBudget: roundMoney(monthSummary.toBudget),
@@ -133,6 +141,8 @@ export function monthBreakdown(monthSummary: MonthSummary, movedToSavings = 0): 
     spendingSpent: spent,
     spendingCarry: carry,
     leftToSpend: roundMoney(budget + carry - spent),
+    spendingDebtCarry: debtCarry,
+    leftThisMonth: roundMoney(budget + debtCarry - spent),
     movedToSavings: roundMoney(movedToSavings),
     notYetAssigned: notYetAssigned(monthSummary, movedToSavings),
   };

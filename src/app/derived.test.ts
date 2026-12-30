@@ -85,6 +85,8 @@ describe("derived helpers", () => {
       spendingSpent: 1180, // rent 800 + groceries 340 + fun 40
       spendingCarry: 0,
       leftToSpend: 20, // 1200 − 1180
+      spendingDebtCarry: 0,
+      leftThisMonth: 20,
       movedToSavings: 500,
       notYetAssigned: 300, // 2000 − 1200 − 500
     });

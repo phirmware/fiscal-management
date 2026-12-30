@@ -1,7 +1,7 @@
 import type { MonthBreakdown } from "../app/derived.js";
 import { formatGBP, roundMoney } from "../app/utils/money.js";
 import type { Explanation } from "./Explain.js";
-import { daysLeftIn, spendStatus } from "./SpendHero.js";
+import { carryParts, daysLeftIn, spendStatus } from "./SpendHero.js";
 import type { Month } from "../types.js";
 
 const signed = (n: number) => `${n < 0 ? "−" : ""}${formatGBP(Math.abs(n))}`;
@@ -11,14 +11,16 @@ export function explainLeftToSpend(b: MonthBreakdown, month: Month, monthName: s
   const terms: Explanation["terms"] = [
     { label: "Spending budget", note: "What you budgeted across Needs + Wants", value: formatGBP(b.spendingBudget) },
   ];
-  if (b.spendingCarry > 0) {
-    terms.push({ op: "+", label: "Carried in", note: "Unspent money rolled over in Pots", value: formatGBP(b.spendingCarry) });
-  } else if (b.spendingCarry < 0) {
+  const carry = carryParts(b);
+  if (carry.surplus > 0) {
+    terms.push({ op: "+", label: "Carried in", note: "Unspent money rolled over in Pots", value: formatGBP(carry.surplus) });
+  }
+  if (carry.debt > 0) {
     terms.push({
       op: "−",
       label: "Earlier overspend",
       note: "Unpaid overspend carried from previous months",
-      value: formatGBP(-b.spendingCarry),
+      value: formatGBP(carry.debt),
       tone: "--c-status-over",
     });
   }
@@ -47,6 +49,37 @@ export function explainLeftToSpend(b: MonthBreakdown, month: Month, monthName: s
         : over
           ? "You've spent more than the spending budget. Move money from another category or cover it from what's not yet assigned."
           : undefined,
+  };
+}
+
+export function explainLeftThisMonth(b: MonthBreakdown, monthName: string): Explanation {
+  const terms: Explanation["terms"] = [
+    { label: "Spending budget", note: `What you budgeted for ${monthName} across Needs + Wants`, value: formatGBP(b.spendingBudget) },
+  ];
+  if (b.spendingDebtCarry < 0) {
+    terms.push({
+      op: "−",
+      label: "Earlier overspend",
+      note: "Unpaid overspend carried from previous months",
+      value: formatGBP(-b.spendingDebtCarry),
+      tone: "--c-status-over",
+    });
+  }
+  terms.push({ op: "−", label: `Spent in ${monthName}`, note: "Everything logged against Needs + Wants", value: formatGBP(b.spendingSpent) });
+  const surplus = roundMoney(b.spendingCarry - b.spendingDebtCarry);
+  return {
+    title: `Left from ${monthName}'s budget`,
+    context: "Ignores money carried in from Pots",
+    terms,
+    result: {
+      label: "Left this month",
+      value: signed(b.leftThisMonth),
+      tone: b.leftThisMonth < 0 ? "--c-status-over" : undefined,
+    },
+    note:
+      surplus > 0
+        ? `The ${formatGBP(surplus)} carried in from Pots is still yours — it's counted in Left to spend, just not here.`
+        : undefined,
   };
 }
 

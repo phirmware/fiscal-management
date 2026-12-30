@@ -10,7 +10,7 @@ import { formatGBP, roundMoney } from "../app/utils/money.js";
 import { AnimatedGBP } from "../components/AnimatedNumber.js";
 import { CategoryRow } from "../components/CategoryRow.js";
 import { OverspendPrompt } from "../components/OverspendPrompt.js";
-import { spendStatus } from "../components/SpendHero.js";
+import { carryParts, spendStatus } from "../components/SpendHero.js";
 import { StatTiles } from "../components/StatTiles.js";
 import { InfoButton } from "../components/Explain.js";
 import { explainLeftToSpend, explainNotYetAssigned } from "../components/explanations.js";
@@ -39,6 +39,7 @@ export function BudgetScreen() {
   const moved = movedToSavings.get(month) ?? 0;
   const breakdown = useMemo(() => monthBreakdown(monthSummary, moved), [monthSummary, moved]);
   const spend = spendStatus(breakdown);
+  const carry = carryParts(breakdown);
   const unresolved = unresolvedOverspends(rows);
   const releases = useMemo(
     () => unresolvedReleases(effective, month, releaseAcks),
@@ -111,11 +112,11 @@ export function BudgetScreen() {
               },
             ]}
           />
-          {breakdown.spendingCarry !== 0 && (
+          {(carry.surplus > 0 || carry.debt > 0) && (
             <p className="mt-2 text-[11px]/4 text-ink-muted stat-num">
-              Spending budget is {formatGBP(breakdown.spendingBudget)} budgeted {breakdown.spendingCarry < 0 ? "−" : "+"}{" "}
-              {formatGBP(Math.abs(breakdown.spendingCarry))}{" "}
-              {breakdown.spendingCarry < 0 ? "unpaid overspend from earlier months" : "carried in from Pots"}.
+              Spending budget is {formatGBP(breakdown.spendingBudget)} budgeted
+              {carry.surplus > 0 && <> + {formatGBP(carry.surplus)} carried in from Pots</>}
+              {carry.debt > 0 && <> − {formatGBP(carry.debt)} unpaid overspend from earlier months</>}.
             </p>
           )}
         </div>

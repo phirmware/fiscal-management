@@ -105,6 +105,29 @@ describe("left to spend", () => {
     const sumAvailable = rows.reduce((t, r) => t + r.available, 0);
     expect(b.leftToSpend).toBe(sumAvailable);
   });
+
+  it("left this month ignores Pot surpluses carried in but keeps earlier overspend", () => {
+    const s = state({
+      categories: [cat("pot", "Pot"), cat("debt", "Pot", "Needs")],
+      budgets: [
+        { categoryId: "pot", month: M1, amount: 100 },
+        { categoryId: "pot", month: M2, amount: 50 },
+        { categoryId: "debt", month: M1, amount: 20 },
+        { categoryId: "debt", month: M2, amount: 100 },
+      ],
+      transactions: [
+        { id: "1", categoryId: "pot", date: "2026-01-05", amount: 40 }, // +60 carried
+        { id: "2", categoryId: "debt", date: "2026-01-06", amount: 45 }, // −25 carried
+        { id: "3", categoryId: "debt", date: "2026-02-06", amount: 30 },
+      ],
+      income: [{ month: M2, netAmount: 1000 }],
+    });
+    const b = monthBreakdown(computeMonth(s, M2));
+    expect(b.spendingCarry).toBe(35);
+    expect(b.spendingDebtCarry).toBe(-25);
+    expect(b.leftToSpend).toBe(150 + 35 - 30); // 155
+    expect(b.leftThisMonth).toBe(150 - 25 - 30); // 95
+  });
 });
 
 describe("archived categories", () => {
