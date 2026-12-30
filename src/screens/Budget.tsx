@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { computeMonth } from "../engine.js";
-import { categoryRows, monthBreakdown, unresolvedOverspends } from "../app/derived.js";
+import { categoryRows, monthBreakdown, savedAhead, unresolvedOverspends } from "../app/derived.js";
 import type { CategoryRow as CategoryRowData, OverspendRow } from "../app/derived.js";
 import { unresolvedReleases } from "../app/insights.js";
 import type { ReleaseEntry } from "../app/insights.js";
@@ -78,7 +78,11 @@ export function BudgetScreen() {
           <div className="mt-3">
             <h2
               className={`text-display-xl stat-num ${
-                breakdown.notYetAssigned < 0 ? "text-status-over" : "text-balance-gradient"
+                breakdown.notYetAssigned < 0
+                  ? savedAhead(breakdown) > 0
+                    ? "text-status-warn"
+                    : "text-status-over"
+                  : "text-balance-gradient"
               }`}
             >
               <AnimatedGBP value={breakdown.notYetAssigned} />
@@ -96,6 +100,7 @@ export function BudgetScreen() {
               <>
                 {formatGBP(monthSummary.income)} income · {formatGBP(monthSummary.totalBudgeted)} budgeted
                 {breakdown.movedToSavings > 0 && <> · {formatGBP(breakdown.movedToSavings)} moved to savings</>}
+                {savedAhead(breakdown) > 0 && <> · {formatGBP(savedAhead(breakdown))} saved ahead of next pay</>}
               </>
             )}
           </p>
