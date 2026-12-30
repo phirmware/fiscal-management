@@ -155,6 +155,19 @@ export function EntryModal({
   useEffect(() => {
     if (!open) return;
     setError(null);
+    if (editing) {
+      // Every field gets a value so the entry can be switched to another type;
+      // fields the original type has are carried across where they fit.
+      setCategoryId(defaultCategoryId ?? activeCategories[0]?.id ?? "");
+      setAccountId(defaultAccount);
+      setFromId(defaultAccount);
+      setToId("");
+      setSource("salary");
+      setBudgetChoice(salaryDefault);
+      setFromCatId("");
+      setToCatId("");
+      setMoveAccounts(false);
+    }
     if (editing?.kind === "spend") {
       const t = editing.t;
       setKind("spend");
@@ -162,7 +175,13 @@ export function EntryModal({
       setDate(t.date);
       setNote(t.note ?? "");
       setCategoryId(t.categoryId);
-      setAccountId(t.accountId ?? "");
+      setFromCatId(t.categoryId);
+      if (t.accountId) {
+        setAccountId(t.accountId);
+        setFromId(t.accountId);
+      } else {
+        setAccountId("");
+      }
       return;
     }
     if (editing?.kind === "move") {
@@ -173,8 +192,15 @@ export function EntryModal({
       setNote(mv.note ?? "");
       setFromCatId(mv.fromCategoryId);
       setToCatId(mv.toCategoryId);
+      setCategoryId(mv.fromCategoryId);
       setMoveAccounts(!!mv.fromAccountId);
-      setFromId(mv.fromAccountId ?? defaultAccount);
+      if (mv.fromAccountId) {
+        setFromId(mv.fromAccountId);
+        setAccountId(mv.fromAccountId);
+      } else {
+        // A move that touched no account shouldn't pick one up if it becomes a spend.
+        setAccountId("");
+      }
       setToId(mv.toAccountId ?? "");
       return;
     }
@@ -186,13 +212,16 @@ export function EntryModal({
       setNote(m.note ?? "");
       if (m.type === "income") {
         setAccountId(m.accountId);
+        setToId(m.accountId);
         setSource(m.source);
         setBudgetChoice(choiceFor(m));
       } else if (m.type === "expense") {
         setAccountId(m.accountId);
+        setFromId(m.accountId);
       } else {
         setFromId(m.fromAccountId);
         setToId(m.toAccountId);
+        setAccountId(m.fromAccountId);
       }
       return;
     }
@@ -282,6 +311,17 @@ export function EntryModal({
       else repeatFailed = true;
     };
     const repeatNote = () => (repeatFailed ? " · couldn't set up repeat" : recurringId && !prefill ? " · repeats monthly" : "");
+    // Changing an entry's type swaps it for a new entry of that type, keeping its log time.
+    const converting = !!editing && kind !== editingKind;
+    const originalLoggedAt =
+      editing?.kind === "spend" ? editing.t.loggedAt : editing?.kind === "move" ? editing.mv.loggedAt : editing?.m.loggedAt;
+    const keepLoggedAt = converting && originalLoggedAt !== undefined ? { loggedAt: originalLoggedAt } : {};
+    const removeOriginal = () => {
+      if (editing?.kind === "spend") deleteTxn(editing.t.id);
+      else if (editing?.kind === "move") deleteMove(editing.mv.id);
+      else if (editing?.kind === "movement") deleteMovement(editing.m.id);
+    };
+    const convertedToast = () => showToast(`Changed to ${KIND_LABEL[kind].toLowerCase()}`);
 
     if (kind === "spend") {
       if (!categoryId) return setError("Choose a category.");
@@ -291,9 +331,14 @@ export function EntryModal({
         showToast("Transaction updated");
       } else {
         startRule({ kind: "spend", amount: a, categoryId, ...(accountId ? { accountId } : {}), ...(trimmed ? { note: trimmed } : {}) });
-        addTxn({ ...payload, ...(recurringId ? { recurringId } : {}) });
-        const cat = categories.find((c) => c.id === categoryId);
-        showToast(`${formatGBP(a)} logged${cat ? ` to ${cat.name}` : ""}${repeatNote()}`);
+        addTxn({ ...payload, ...keepLoggedAt, ...(recurringId ? { recurringId } : {}) });
+        if (converting) {
+          removeOriginal();
+          convertedToast();
+        } else {
+          const cat = categories.find((c) => c.id === categoryId);
+          showToast(`${formatGBP(a)} logged${cat ? ` to ${cat.name}` : ""}${repeatNote()}`);
+        }
       }
       return onClose();
     }
@@ -317,9 +362,15 @@ export function EntryModal({
         toCategoryId: toCatId,
         ...(moveAccounts ? { fromAccountId: fromId, toAccountId: toId } : {}),
         note: trimmed,
+        ...keepLoggedAt,
       };
       const ok = editing?.kind === "move" ? editMove(editing.mv.id, input) : addMove(input) !== null;
       if (!ok) return setError("Couldn't save — check the amount, categories and accounts.");
+      if (converting) {
+        removeOriginal();
+        convertedToast();
+        return onClose();
+      }
       const name = (id: string) => categories.find((c) => c.id === id)?.name ?? "category";
       showToast(editing ? "Move updated" : `${formatGBP(a)} moved from ${name(fromCatId)} to ${name(toCatId)}`);
       return onClose();
@@ -347,12 +398,17 @@ export function EntryModal({
       startRule({ kind: "transfer", amount: a, fromAccountId: fromId, toAccountId: toId, ...(fullBalance ? { payFullBalance: true } : {}), ...withNote });
       input = { type: "transfer", date, amount: a, fromAccountId: fromId, toAccountId: toId, note: trimmed, recurringId };
     }
-    // When editing, keep the entry's link to its repeating rule.
-    if (editing?.kind === "movement" && editing.m.recurringId) input = { ...input, recurringId: editing.m.recurringId };
-    const ok = editing?.kind === "movement" ? editMovement(editing.m.id, input) : addMovement(input) !== null;
+    // When editing, keep the entry's link to its repeating rule — unless its type changed, since rules are per type.
+    if (editing?.kind === "movement" && editing.m.recurringId && !converting)
+      input = { ...input, recurringId: editing.m.recurringId };
+    const ok =
+      editing?.kind === "movement" ? editMovement(editing.m.id, input) : addMovement({ ...input, ...keepLoggedAt }) !== null;
     if (!ok) return setError("Couldn't save — check the amount and accounts.");
+    if (converting && editing?.kind !== "movement") removeOriginal();
     showToast(
-      editing
+      converting
+        ? `Changed to ${KIND_LABEL[kind].toLowerCase()}`
+        : editing
         ? "Entry updated"
         : (kind === "income"
             ? `${formatGBP(a)} income logged${budgetMonth ? ` · counts toward ${monthLabel(budgetMonth)}` : ""}`
@@ -420,7 +476,7 @@ export function EntryModal({
 
   const noAccounts = accountOptions.length === 0;
   const title = editing
-    ? `Edit ${editingKind === "spend" ? "transaction" : editingKind === "expense" ? "off-budget spend" : editingKind}`
+    ? `Edit ${kind === "spend" ? "transaction" : kind === "expense" ? "off-budget spend" : kind}`
     : prefill
       ? "Log repeating entry"
       : "New entry";
@@ -462,7 +518,7 @@ export function EntryModal({
             Repeats monthly on the {ordinal(prefill.rule.day)}. Check the amount, then add.
           </p>
         )}
-        {!editing && !prefill && (
+        {!prefill && (
           <div className="seg grid-cols-[repeat(5,auto)]" role="radiogroup" aria-label="Entry type">
             {(["spend", "income", "transfer", "expense", "move"] as const).map((k) => (
               <button
