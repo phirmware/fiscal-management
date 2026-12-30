@@ -78,6 +78,9 @@ describe("derived helpers", () => {
     const s = baseState();
     expect(monthBreakdown(computeMonth(s, M), 500)).toEqual({
       income: 2000,
+      toBudget: 2000,
+      toBudgetSet: false,
+      keptForSavings: 0,
       spendingBudget: 1200, // 800 + 300 + 100
       spendingSpent: 1180, // rent 800 + groceries 340 + fun 40
       spendingCarry: 0,
@@ -85,6 +88,28 @@ describe("derived helpers", () => {
       movedToSavings: 500,
       notYetAssigned: 300, // 2000 − 1200 − 500
     });
+  });
+
+  it("budgets against a set amount to budget from its month on and keeps the rest of income for savings", () => {
+    const s: BudgetState = {
+      ...baseState(),
+      income: ["2026-04", M, "2026-06", "2026-07"].map((month) => ({ month, netAmount: 4100 })),
+      amountToBudget: [
+        { fromMonth: M, amount: 3500 },
+        { fromMonth: "2026-07", amount: null },
+      ],
+    };
+    const may = computeMonth(s, M);
+    expect(may).toMatchObject({ income: 4100, toBudget: 3500, toBudgetSet: true, unallocated: 3500 - 1200 });
+    // Transfers into savings come out of the 600 kept back, so they don't change what's left to assign.
+    expect(monthBreakdown(may, 900)).toMatchObject({ keptForSavings: 600, movedToSavings: 900, notYetAssigned: 2300 });
+    expect(computeMonth(s, "2026-06")).toMatchObject({ toBudget: 3500, toBudgetSet: true });
+    // Before it was set, and after it's switched off, all income is budgeted and transfers count again.
+    for (const month of [PREV, "2026-07"]) {
+      const ms = computeMonth(s, month);
+      expect(ms).toMatchObject({ toBudget: 4100, toBudgetSet: false });
+      expect(monthBreakdown(ms, 900)).toMatchObject({ keptForSavings: 0, notYetAssigned: ms.unallocated - 900 });
+    }
   });
 
   it("overspends flags categories with negative display-available", () => {

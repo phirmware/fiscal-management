@@ -234,7 +234,8 @@ export function SettingsScreen() {
         )}
         <p className="text-[12px] text-ink-muted mt-3 leading-snug">
           Conversions take effect from {monthLabel(month)} onwards. Use the month switcher to
-          pick a different effective month.
+          pick a different effective month. Archived categories are left out of every month's
+          totals, past months included; unarchive one to count it again.
         </p>
       </section>
 
@@ -386,11 +387,12 @@ export function SettingsScreen() {
           <p className="text-sm leading-relaxed">
             {archiveFor.name} {archiveFor.balance > 0 ? "still holds" : "is overspent by"}{" "}
             <strong>{formatGBP(Math.abs(archiveFor.balance))}</strong> in {monthLabel(month)}.
-            Once archived that balance drops out of your budget.{" "}
+            Archived categories are left out of every month's totals, past months included, so
+            that balance drops out of your budget.{" "}
             {archiveFor.balance > 0
               ? "Move it to another category first (add an entry → Move) so it stays assigned."
               : "Cover it first so the deficit isn't lost."}{" "}
-            Months where money already moved through it keep counting.
+            Unarchive it any time to count it again.
           </p>
         )}
       </Modal>

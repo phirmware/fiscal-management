@@ -8,7 +8,7 @@ import { useBudgetView } from "../app/effectiveBudget.js";
 import { isSavingsAccount } from "../app/saved.js";
 import { currentMonth } from "../app/state.js";
 import { useAppStore } from "../app/store.js";
-import { formatGBP } from "../app/utils/money.js";
+import { formatGBP, roundMoney } from "../app/utils/money.js";
 import { addMonths, friendlyDayLabel, monthLabel, parseIsoDateLocal, todayIso } from "../app/utils/month.js";
 import type { Month } from "../types.js";
 import { openInsightsTab } from "../screens/Insights.js";
@@ -109,7 +109,42 @@ export function NextMoves({
       onClick: onSetIncome,
     });
   }
-  if (breakdown.notYetAssigned >= 1 && hasSavingsAccounts) {
+  if (breakdown.toBudgetSet) {
+    // Savings come out of what's kept back, so moving money doesn't change what's left to assign.
+    if (breakdown.notYetAssigned >= 1) {
+      moves.push({
+        id: "assign",
+        tone: "--c-accent",
+        icon: icons.assign,
+        title: `Give ${formatGBP(breakdown.notYetAssigned)} a job`,
+        detail: "Budget it, or lower your amount to budget to keep it for savings.",
+        cta: "Assign",
+        onClick: () => setScreen("budget"),
+      });
+    } else if (breakdown.notYetAssigned <= -1) {
+      moves.push({
+        id: "assign",
+        tone: "--c-status-over",
+        icon: icons.assign,
+        title: `Budgets are ${formatGBP(-breakdown.notYetAssigned)} over your amount to budget`,
+        detail: "Trim a budget, or raise the amount to budget.",
+        cta: "Fix",
+        onClick: () => setScreen("budget"),
+      });
+    }
+    const toMove = roundMoney(breakdown.keptForSavings - breakdown.movedToSavings);
+    if (incomeSet && hasSavingsAccounts && breakdown.keptForSavings >= 1 && toMove >= 1) {
+      moves.push({
+        id: "keep",
+        tone: "--c-status-ok",
+        icon: icons.save,
+        title: `Move ${formatGBP(toMove)} to savings`,
+        detail: `You're keeping ${formatGBP(breakdown.keptForSavings)} of your pay for savings. Pay yourself first.`,
+        cta: "Move",
+        onClick: () => openQuickAdd("transfer"),
+      });
+    }
+  } else if (breakdown.notYetAssigned >= 1 && hasSavingsAccounts) {
     moves.push({
       id: "assign",
       tone: "--c-status-ok",

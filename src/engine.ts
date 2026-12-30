@@ -1,4 +1,5 @@
 import type {
+  AmountToBudget,
   BudgetState,
   Category,
   CategoryMonthResult,
@@ -159,6 +160,24 @@ function incomeFor(state: BudgetState, month: Month): { income: number; incomeSe
   return { income: roundMoney(entry.netAmount), incomeSet: true };
 }
 
+/** The amount-to-budget entry in force for `month`: the latest one starting on or before it. */
+export function amountToBudgetEntry(
+  entries: AmountToBudget[] | undefined,
+  month: Month,
+): AmountToBudget | null {
+  let best: AmountToBudget | null = null;
+  for (const e of entries ?? []) {
+    if (e.fromMonth <= month && (!best || e.fromMonth > best.fromMonth)) best = e;
+  }
+  return best;
+}
+
+/** The set amount to budget for `month`, or null when the month budgets all its income. */
+export function amountToBudgetAt(entries: AmountToBudget[] | undefined, month: Month): number | null {
+  const amount = amountToBudgetEntry(entries, month)?.amount;
+  return amount === null || amount === undefined ? null : roundMoney(amount);
+}
+
 function releasedFromConversionsFor(
   state: BudgetState,
   month: Month,
@@ -166,6 +185,7 @@ function releasedFromConversionsFor(
 ): number {
   let released = 0;
   for (const category of state.categories) {
+    if (category.archived) continue;
     const segs = category.typeSegments;
     for (let i = 1; i < segs.length; i++) {
       const cur = segs[i]!;
@@ -186,15 +206,15 @@ export function computeMonth(
   cache: CategoryMonthCache = new Map(),
 ): MonthSummary {
   const { income, incomeSet } = incomeFor(state, month);
+  const setAmount = amountToBudgetAt(state.amountToBudget, month);
+  const toBudget = setAmount ?? income;
 
   const categories: CategoryMonthResult[] = [];
   for (const category of state.categories) {
-    if (!categoryExistsAt(category, month)) continue;
-    const result = computeCategoryMonth(state, category.id, month, cache);
-    // Archived categories drop out of the picture, but money budgeted into or
-    // spent from them in a month still happened — keep it in that month's totals.
-    if (category.archived && result.budgeted === 0 && result.spent === 0) continue;
-    categories.push(result);
+    // Archived categories are out of every month's maths, past months included;
+    // unarchiving brings them back.
+    if (category.archived || !categoryExistsAt(category, month)) continue;
+    categories.push(computeCategoryMonth(state, category.id, month, cache));
   }
 
   let totalBudgeted = 0;
@@ -206,13 +226,15 @@ export function computeMonth(
   totalBudgeted = roundMoney(totalBudgeted);
   totalSpent = roundMoney(totalSpent);
 
-  const unallocated = roundMoney(income - totalBudgeted);
+  const unallocated = roundMoney(toBudget - totalBudgeted);
   const releasedFromConversions = releasedFromConversionsFor(state, month, cache);
 
   return {
     month,
     income,
     incomeSet,
+    toBudget,
+    toBudgetSet: setAmount !== null,
     totalBudgeted,
     totalSpent,
     unallocated,

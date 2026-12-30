@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { computeCategoryMonth, computeMonth } from "../engine.js";
 import type { BudgetState, Category, OverspendCarry } from "../types.js";
-import { categoryRows, monthBreakdown } from "./derived.js";
+import { categoryRows, countedTransactions, monthBreakdown } from "./derived.js";
+import { makeEffectiveBudget } from "./effectiveBudget.js";
 
 const M1 = "2026-01";
 const M2 = "2026-02";
@@ -107,37 +108,72 @@ describe("left to spend", () => {
 });
 
 describe("archived categories", () => {
-  it("are left out of a month with no activity but count when money moved through them", () => {
-    const s = state({
-      categories: [cat("live", "Limit", "Needs"), cat("old", "Pot", "Wants", true)],
+  const live = cat("live", "Limit", "Needs");
+  const old = cat("old", "Pot", "Wants", true);
+  const withActivity = (categories: Category[]) =>
+    state({
+      categories,
       budgets: [
         { categoryId: "live", month: M1, amount: 500 },
+        { categoryId: "live", month: M2, amount: 500 },
         { categoryId: "old", month: M1, amount: 40 },
+      ],
+      transactions: [
+        { id: "l1", categoryId: "live", date: "2026-01-08", amount: 120 },
+        { id: "o1", categoryId: "old", date: "2026-01-12", amount: 25 },
+        { id: "o2", categoryId: "old", date: "2026-02-03", amount: 5 },
       ],
       income: [
         { month: M1, netAmount: 1000 },
         { month: M2, netAmount: 1000 },
       ],
     });
-    const jan = computeMonth(s, M1);
-    expect(jan.categories.map((c) => c.categoryId).sort()).toEqual(["live", "old"]);
-    expect(jan.totalBudgeted).toBe(540);
-    expect(jan.unallocated).toBe(460);
 
-    const feb = computeMonth(s, M2);
-    expect(feb.categories.map((c) => c.categoryId)).toEqual(["live"]);
+  it("are left out of every month, even ones where money was budgeted, spent or carried", () => {
+    const s = withActivity([live, old]);
+    for (const month of [M1, M2]) {
+      const ms = computeMonth(s, month);
+      expect(ms.categories.map((c) => c.categoryId)).toEqual(["live"]);
+      expect(ms.totalBudgeted).toBe(500);
+      expect(ms.unallocated).toBe(500);
+    }
+    const jan = monthBreakdown(computeMonth(s, M1));
+    expect(jan.spendingSpent).toBe(120);
+    expect(jan.leftToSpend).toBe(380);
+    // Without "old" there's no Pot balance to carry into February.
+    const feb = monthBreakdown(computeMonth(s, M2));
+    expect(feb.spendingCarry).toBe(0);
+    expect(feb.leftToSpend).toBe(500);
+    expect(countedTransactions(s).map((t) => t.id)).toEqual(["l1"]);
+  });
+
+  it("count again once unarchived", () => {
+    const s = withActivity([live, { ...old, archived: false }]);
+    const jan = computeMonth(s, M1);
+    expect(jan.totalBudgeted).toBe(540);
+    expect(jan.totalSpent).toBe(145);
+    expect(monthBreakdown(computeMonth(s, M2)).spendingCarry).toBe(15);
+    expect(countedTransactions(s)).toBe(s.transactions);
+  });
+
+  it("a move into one still takes the money out of the active category", () => {
+    const s = state({
+      categories: [cat("gifts", "Pot"), old],
+      budgets: [{ categoryId: "gifts", month: M1, amount: 100 }],
+      income: [{ month: M1, netAmount: 1000 }],
+    });
+    const eff = makeEffectiveBudget(s, [], [], [
+      { id: "mv", date: "2026-01-10", amount: 30, fromCategoryId: "gifts", toCategoryId: "old", loggedAt: 0 },
+    ]);
+    const jan = computeMonth(eff, M1);
+    expect(jan.categories.map((c) => c.categoryId)).toEqual(["gifts"]);
+    const b = monthBreakdown(jan);
+    expect(b.leftToSpend).toBe(70);
+    expect(b.notYetAssigned).toBe(930);
   });
 
   it("keep the income identity: budgeted + moved to savings + not yet assigned = income", () => {
-    const s = state({
-      categories: [cat("live", "Limit", "Needs"), cat("old", "Pot", "Wants", true)],
-      budgets: [
-        { categoryId: "live", month: M1, amount: 500 },
-        { categoryId: "old", month: M1, amount: 40 },
-      ],
-      income: [{ month: M1, netAmount: 1000 }],
-    });
-    const b = monthBreakdown(computeMonth(s, M1), 300);
+    const b = monthBreakdown(computeMonth(withActivity([live, old]), M1), 300);
     expect(b.spendingBudget + b.movedToSavings + b.notYetAssigned).toBe(b.income);
   });
 });

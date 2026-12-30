@@ -43,6 +43,7 @@ function richAppState(): AppState {
   base.budget.savingsAccounts.push({ id: "emergency", name: "Emergency", startingBalance: 500 });
   base.budget.savingsEntries.push({ accountId: "emergency", month: M, amount: 200 });
   base.budget.income.push({ month: M, netAmount: 2000 });
+  base.budget.amountToBudget!.push({ fromMonth: M, amount: 1500 });
   base.overspendAcks.push({ categoryId: "fun", month: M });
   return base;
 }

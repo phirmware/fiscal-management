@@ -290,6 +290,7 @@ export function emptyAppState(now: Date = new Date()): AppState {
       savingsAccounts: [],
       savingsEntries: [],
       income: [],
+      amountToBudget: [],
     },
     overspendAcks: [],
     releaseAcks: [],

@@ -4,6 +4,8 @@ import { formatGBP, roundMoney } from "../app/utils/money.js";
 import { monthLabel, todayIso } from "../app/utils/month.js";
 import type { Month } from "../types.js";
 import { AnimatedGBP } from "./AnimatedNumber.js";
+import { InfoButton } from "./Explain.js";
+import { explainLeftToSpend } from "./explanations.js";
 
 export interface SpendStatus {
   /** Needs + Wants budget plus or minus what's carried in. */
@@ -99,7 +101,10 @@ export function SpendHero({
   return (
     <section className="card-hero p-6 sm:p-7">
       <div className="flex items-center justify-between gap-3">
-        <p className="section-eyebrow">Left to spend in {name}</p>
+        <div className="flex min-w-0 items-center gap-1.5">
+          <p className="section-eyebrow">Left to spend in {name}</p>
+          <InfoButton explain={() => explainLeftToSpend(breakdown, month, name ?? "")} />
+        </div>
         <StatusPill status={status} />
       </div>
       <p className={`mt-3 text-display-xl stat-num sm:text-display-2xl ${isOver ? "text-status-over" : "text-ink"}`}>

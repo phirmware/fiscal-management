@@ -239,6 +239,23 @@ describe("app store", () => {
     expect(useAppStore.getState().ui.hasOnboarded).toBe(true);
   });
 
+  it("setAmountToBudget applies from a month on without touching other months' entries", () => {
+    const s = useAppStore.getState();
+    const entries = () => useAppStore.getState().budget.amountToBudget;
+    s.setAmountToBudget("2026-10", 3500);
+    s.setAmountToBudget("2026-12", 3600);
+    s.setAmountToBudget("2026-11", 3500); // already carried in from October
+    expect(entries()).toEqual([
+      { fromMonth: "2026-10", amount: 3500 },
+      { fromMonth: "2026-12", amount: 3600 },
+    ]);
+    s.setAmountToBudget("2026-12", null);
+    expect(entries()).toEqual([
+      { fromMonth: "2026-10", amount: 3500 },
+      { fromMonth: "2026-12", amount: null },
+    ]);
+  });
+
   it("exportJson → importJson reproduces engine output across full state", () => {
     seed();
     const s = useAppStore.getState();

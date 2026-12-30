@@ -8,9 +8,11 @@ import { monthLabel, todayIso } from "../app/utils/month.js";
 import { accountViews, monthEnd } from "../app/wealth.js";
 import type { Month } from "../types.js";
 import { AnimatedGBP } from "./AnimatedNumber.js";
+import { InfoButton } from "./Explain.js";
+import { explainSavingsRate } from "./explanations.js";
 
 /** Money moved into the accounts tagged as savings, against the month's income. */
-export function SavingsCard({ month, income }: { month: Month; income: number }) {
+export function SavingsCard({ month, income, toBudgetSet }: { month: Month; income: number; toBudgetSet: boolean }) {
   const wealth = useAppStore((s) => s.wealth);
   const transactions = useAppStore((s) => s.budget.transactions);
   const setScreen = useAppStore((s) => s.setSelectedScreen);
@@ -47,7 +49,12 @@ export function SavingsCard({ month, income }: { month: Month; income: number })
           </dd>
         </div>
         <div className="min-w-0 text-right">
-          <dt className="truncate text-[12px] font-medium text-ink-muted">Of income</dt>
+          <dt className="flex min-w-0 items-center justify-end gap-1 text-[12px] font-medium text-ink-muted">
+            {tracked && rate !== null && (
+              <InfoButton explain={() => explainSavingsRate(saved.movedIn, income, guide, name ?? "")} />
+            )}
+            <span className="truncate">Of income</span>
+          </dt>
           <dd className="mt-1 text-display-md text-ink stat-num">
             {tracked && rate !== null ? `${Math.round(rate * 100)}%` : "—"}
           </dd>
@@ -78,7 +85,10 @@ export function SavingsCard({ month, income }: { month: Month; income: number })
           <button type="button" className="font-semibold text-accent hover:underline" onClick={() => setScreen("wealth")}>
             Add a savings account
           </button>{" "}
-          in Wealth. Transfers into it count as saved and take that money out of "not yet assigned".
+          in Wealth.{" "}
+          {toBudgetSet
+            ? "Transfers into it count as saved."
+            : `Transfers into it count as saved and take that money out of "not yet assigned".`}
         </p>
       )}
       {hasSavingsAccounts && !tracked && (

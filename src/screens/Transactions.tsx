@@ -138,8 +138,11 @@ export function TransactionsScreen() {
   const incomeTotal = roundMoney(monthEntries.reduce((s, e) => s + (e.kind === "income" ? e.m.amount : 0), 0));
   const offBudgetTotal = roundMoney(monthEntries.reduce((s, e) => s + (e.kind === "expense" ? e.m.amount : 0), 0));
   const amountOf = (e: Entry) => (e.kind === "spend" ? e.t.amount : e.kind === "move" ? e.mv.amount : e.m.amount);
-  const sumOf = (kinds: Entry["kind"][]) => roundMoney(list.reduce((s, e) => s + (kinds.includes(e.kind) ? amountOf(e) : 0), 0));
-  const budgetSpendTotal = roundMoney(monthSpends.reduce((s, e) => s + e.t.amount, 0));
+  // Spends in archived categories stay listed but are left out of every total.
+  const counted = (e: Entry) => e.kind !== "spend" || !categoriesById.get(e.t.categoryId)?.archived;
+  const sumOf = (kinds: Entry["kind"][]) =>
+    roundMoney(list.reduce((s, e) => s + (kinds.includes(e.kind) && counted(e) ? amountOf(e) : 0), 0));
+  const budgetSpendTotal = roundMoney(monthSpends.reduce((s, e) => s + (counted(e) ? e.t.amount : 0), 0));
   const unfiltered = filterCat === "all" && typeFilter === "all" && query.trim() === "";
   const hero =
     filterCat !== "all"
@@ -395,7 +398,9 @@ export function TransactionsScreen() {
       ) : (
         <div className="flex flex-col gap-3">
           {groupedByDate.map((group, gi) => {
-            const daySpend = roundMoney(group.items.reduce((s, e) => s + (e.kind === "spend" ? e.t.amount : 0), 0));
+            const daySpend = roundMoney(
+              group.items.reduce((s, e) => s + (e.kind === "spend" && counted(e) ? e.t.amount : 0), 0),
+            );
             return (
               <section
                 key={group.date}
@@ -484,10 +489,10 @@ function EntryRow({
             {e.t.note?.trim() ? e.t.note : (cat?.name ?? "Unknown")}
           </div>
           <div className="text-[11px] text-ink-muted truncate mt-0.5">
-            {(e.t.note?.trim() ? cat?.name ?? "Unknown" : groupName) + via}
+            {(e.t.note?.trim() ? cat?.name ?? "Unknown" : groupName) + (cat?.archived ? " · Archived, not counted" : "") + via}
           </div>
         </div>
-        <div className="text-[15px] font-semibold stat-num text-ink whitespace-nowrap">
+        <div className={`text-[15px] font-semibold stat-num whitespace-nowrap ${cat?.archived ? "text-ink-muted" : "text-ink"}`}>
           {e.t.amount < 0 ? "+" : "−"}
           {formatGBP(Math.abs(e.t.amount))}
         </div>

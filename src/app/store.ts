@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 import type {
+  AmountToBudget,
   BudgetState,
   Category,
   CategoryType,
@@ -31,6 +32,7 @@ import type {
   TransferMovement,
   WealthAccount,
 } from "./state.js";
+import { amountToBudgetAt } from "../engine.js";
 import { allReallocations, movementAccountIds } from "./state.js";
 import { findPrefillBudget } from "./derived.js";
 import { roundMoney } from "./utils/money.js";
@@ -53,6 +55,8 @@ interface AppStore extends AppState {
   setLastUsedCategory: (categoryId: string | null) => void;
 
   setIncome: (month: Month, netAmount: number) => void;
+  /** Budget `amount` of each month's income from `month` on; null budgets all income again. */
+  setAmountToBudget: (month: Month, amount: number | null) => void;
 
   addCategory: (input: {
     name: string;
@@ -397,6 +401,22 @@ function upsertIncome(
   return next;
 }
 
+/**
+ * Sets the amount to budget from `fromMonth` on. Other months' entries are left
+ * alone; an entry that would only repeat what's already carried in is dropped.
+ */
+function upsertAmountToBudget(
+  entries: AmountToBudget[],
+  fromMonth: Month,
+  amount: number | null,
+): AmountToBudget[] {
+  const others = entries.filter((e) => e.fromMonth !== fromMonth);
+  const carriedIn = amountToBudgetAt(others, fromMonth);
+  const value = amount === null ? null : roundMoney(amount);
+  if (value === carriedIn) return others;
+  return [...others, { fromMonth, amount: value }].sort((a, b) => (a.fromMonth < b.fromMonth ? -1 : 1));
+}
+
 function upsertSavingsEntry(
   entries: SavingsEntry[],
   accountId: string,
@@ -466,6 +486,14 @@ export const useAppStore = create<AppStore>()(
     setIncome: (month, netAmount) =>
       set((s) => ({
         budget: { ...s.budget, income: upsertIncome(s.budget.income, month, netAmount) },
+      })),
+
+    setAmountToBudget: (month, amount) =>
+      set((s) => ({
+        budget: {
+          ...s.budget,
+          amountToBudget: upsertAmountToBudget(s.budget.amountToBudget ?? [], month, amount),
+        },
       })),
 
     addCategory: ({ name, group, type, fromMonth, annualTarget }) => {

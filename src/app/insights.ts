@@ -133,6 +133,7 @@ export function releasesFor(state: BudgetState, month: Month, acks: ReleaseAck[]
   // Lazily computed once — most months have no conversions at all.
   let prevSummary: MonthSummary | null = null;
   for (const cat of state.categories) {
+    if (cat.archived) continue;
     const segs = cat.typeSegments;
     for (let i = 1; i < segs.length; i++) {
       const cur = segs[i]!;

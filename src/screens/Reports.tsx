@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { computeMonth, createMonthCache } from "../engine.js";
-import { notYetAssigned } from "../app/derived.js";
+import { countedTransactions, notYetAssigned } from "../app/derived.js";
 import { rangeSummary } from "../app/insights.js";
 import { savedSeries } from "../app/saved.js";
 import { useAppStore } from "../app/store.js";
@@ -41,19 +41,20 @@ export function ReportsScreen() {
     });
   }, [effective, fromMonth, month, savedByMonth, movedToSavings]);
 
+  const spends = useMemo(() => countedTransactions(effective), [effective]);
   const txnCount = useMemo(() => {
     let count = 0;
-    for (const t of effective.transactions) {
+    for (const t of spends) {
       const tm = t.date.slice(0, 7);
       if (tm >= fromMonth && tm <= month) count++;
     }
     return count;
-  }, [effective.transactions, fromMonth, month]);
+  }, [spends, fromMonth, month]);
 
   function exportTransactionsCsv() {
     const headers = ["date", "category", "type", "group", "amount", "note"];
     const byId = new Map(effective.categories.map((c) => [c.id, c]));
-    const rows = effective.transactions
+    const rows = spends
       .filter((t) => {
         const tm = t.date.slice(0, 7);
         return tm >= fromMonth && tm <= month;
@@ -76,10 +77,11 @@ export function ReportsScreen() {
   }
 
   function exportSummaryCsv() {
-    const headers = ["month", "income", "budgeted", "spent", "saved", "unallocated"];
+    const headers = ["month", "income", "to_budget", "budgeted", "spent", "saved", "unallocated"];
     const rows = monthBreakdowns.map((b) => [
       b.month,
       b.summary.income,
+      b.summary.toBudget,
       b.summary.totalBudgeted,
       b.summary.totalSpent,
       b.saved,

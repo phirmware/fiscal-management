@@ -58,6 +58,16 @@ export interface IncomeEntry {
 }
 
 /**
+ * How much of the month's income to budget, from `fromMonth` until the next
+ * entry. The rest of the income is kept for savings. `amount: null` switches
+ * it off again (budget all income).
+ */
+export interface AmountToBudget {
+  fromMonth: Month;
+  amount: number | null;
+}
+
+/**
  * An accepted overspend: the deficit a category closed this month with rolls
  * into the next month (and keeps rolling while it stays negative). Pots do
  * this by nature; this makes Limit categories do it too, once accepted.
@@ -74,6 +84,8 @@ export interface BudgetState {
   savingsAccounts: SavingsAccount[];
   savingsEntries: SavingsEntry[];
   income: IncomeEntry[];
+  /** Optional: a set amount to budget instead of all income (see AmountToBudget). */
+  amountToBudget?: AmountToBudget[];
   /** Optional: accepted overspends that roll forward (see OverspendCarry). */
   overspendCarries?: OverspendCarry[];
 }
@@ -91,8 +103,13 @@ export interface MonthSummary {
   month: Month;
   income: number;
   incomeSet: boolean;
+  /** What the budgets are measured against: the set amount to budget, otherwise income. */
+  toBudget: number;
+  /** Whether an amount to budget applies to this month. */
+  toBudgetSet: boolean;
   totalBudgeted: number;
   totalSpent: number;
+  /** toBudget − totalBudgeted. */
   unallocated: number;
   categories: CategoryMonthResult[];
   releasedFromConversions: number;

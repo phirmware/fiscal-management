@@ -52,6 +52,7 @@ export function normaliseAppState(input: unknown): AppState {
       savingsAccounts: budget.savingsAccounts ?? [],
       savingsEntries: budget.savingsEntries ?? [],
       income: budget.income ?? [],
+      amountToBudget: budget.amountToBudget ?? [],
     },
     overspendAcks: src.overspendAcks ?? [],
     releaseAcks: src.releaseAcks ?? [],

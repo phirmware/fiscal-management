@@ -5,6 +5,7 @@ import type {
   Group,
   Month,
   MonthSummary,
+  Transaction,
 } from "../types.js";
 import type { BudgetSource } from "./effectiveBudget.js";
 import type { OverspendAck } from "./state.js";
@@ -15,9 +16,15 @@ export type StatusBucket = "ok" | "close" | "full" | "over" | "empty";
 
 export interface MonthBreakdown {
   income: number;
-  /** Σ budgeted across every category this month. */
+  /** The set amount to budget, otherwise income. */
+  toBudget: number;
+  /** Whether an amount to budget applies to this month. */
+  toBudgetSet: boolean;
+  /** income − toBudget when an amount to budget is set (negative = budgeting more than income); otherwise 0. */
+  keptForSavings: number;
+  /** Σ budgeted across this month's categories (archived ones are left out). */
   spendingBudget: number;
-  /** Σ spent across every category this month. */
+  /** Σ spent across this month's categories. */
   spendingSpent: number;
   /** Balances carried in from earlier months (Pot surplus +, any unpaid deficit −). */
   spendingCarry: number;
@@ -25,7 +32,7 @@ export interface MonthBreakdown {
   leftToSpend: number;
   /** Money moved into savings accounts for this budget month. */
   movedToSavings: number;
-  /** Income − budgeted − moved to savings. */
+  /** See `notYetAssigned()`. */
   notYetAssigned: number;
 }
 
@@ -71,8 +78,6 @@ export interface CategoryRow {
    * fixes, category moves). `budgeted − adjustment` is the planned budget.
    */
   adjustment: number;
-  /** Archived categories only appear in months where money was budgeted into or spent from them. */
-  archived: boolean;
 }
 
 export interface PrefillResult {
@@ -81,11 +86,27 @@ export interface PrefillResult {
 }
 
 /**
- * Income with no job yet: income − everything budgeted − money moved into
- * savings accounts for the month. Saving happens in Wealth accounts, so
- * moving the rest of your pay there gives it a job just like a budget does.
+ * Spends that count in calculations. Archived categories are left out of every
+ * month; their entries are kept (and still move account balances).
+ */
+export function countedTransactions(state: BudgetState): Transaction[] {
+  const archived = new Set<string>();
+  for (const c of state.categories) if (c.archived) archived.add(c.id);
+  return archived.size === 0 ? state.transactions : state.transactions.filter((t) => !archived.has(t.categoryId));
+}
+
+/**
+ * Money with no job yet.
+ *
+ * - With an amount to budget set: amount to budget − everything budgeted.
+ *   Savings come out of the income kept back, so transfers into savings
+ *   accounts don't change it.
+ * - Otherwise: income − everything budgeted − money moved into savings
+ *   accounts for the month. Moving the rest of your pay there gives it a job
+ *   just like a budget does.
  */
 export function notYetAssigned(monthSummary: MonthSummary, movedToSavings = 0): number {
+  if (monthSummary.toBudgetSet) return roundMoney(monthSummary.unallocated);
   return roundMoney(monthSummary.unallocated - movedToSavings);
 }
 
@@ -105,6 +126,9 @@ export function monthBreakdown(monthSummary: MonthSummary, movedToSavings = 0): 
   const carry = sumRows(monthSummary, (r) => r.carryIn);
   return {
     income: roundMoney(monthSummary.income),
+    toBudget: roundMoney(monthSummary.toBudget),
+    toBudgetSet: monthSummary.toBudgetSet,
+    keptForSavings: monthSummary.toBudgetSet ? roundMoney(monthSummary.income - monthSummary.toBudget) : 0,
     spendingBudget: budget,
     spendingSpent: spent,
     spendingCarry: carry,
@@ -224,7 +248,6 @@ export function categoryRows(
       acknowledged: isAcked(acks, r.categoryId, month),
       prefillSourceMonth: prefill?.sourceMonth ?? null,
       adjustment: prefill ? 0 : adjustmentFor(source, r.categoryId, month),
-      archived: cat.archived,
     });
   }
   return rows;
@@ -296,7 +319,7 @@ export function reallocationDonors(
   const donors: DonorCandidate[] = [];
   for (const r of rows) {
     const available = roundMoney(r.available);
-    if (r.categoryId === exceptCategoryId || r.archived) continue;
+    if (r.categoryId === exceptCategoryId) continue;
     if (available < minAvailable) continue;
     donors.push({
       categoryId: r.categoryId,

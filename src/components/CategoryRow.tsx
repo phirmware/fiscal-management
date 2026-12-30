@@ -97,11 +97,6 @@ export function CategoryRow({ row, month, onResolveOverspend }: Props) {
                 {row.name}
               </h3>
               <span className="text-[11px] text-ink-muted whitespace-nowrap">{row.type}</span>
-              {row.archived && (
-                <span className="pill bg-surface-sunken text-ink-muted" title="Archived — shown because money moved through it this month">
-                  archived
-                </span>
-              )}
             </div>
             <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span

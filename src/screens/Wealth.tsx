@@ -32,6 +32,8 @@ import { PlanPanel } from "../components/PlanPanel.js";
 import { Sparkline } from "../components/Sparkline.js";
 import { UpdateBalances } from "../components/UpdateBalances.js";
 import { WealthGrowthPanel } from "../components/WealthGrowthPanel.js";
+import { InfoButton } from "../components/Explain.js";
+import { explainNetWorth } from "../components/explanations.js";
 import type { GrowthWindow } from "../components/WealthGrowthPanel.js";
 
 type Tab = "overview" | "accounts" | "health" | "plan";
@@ -129,7 +131,14 @@ export function WealthScreen() {
       <section className="card-hero p-6 rise" style={rise(0)}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="section-eyebrow">Net worth</p>
+            <div className="flex items-center gap-1.5">
+              <p className="section-eyebrow">Net worth</p>
+              <InfoButton
+                explain={() =>
+                  explainNetWorth(now.assets, now.liabilities, now.netWorth, isPast ? `End of ${monthLabel(month)}` : "Today")
+                }
+              />
+            </div>
             <p className="text-[11px] text-ink-muted mt-0.5">
               {isPast ? `End of ${monthLabel(month)}` : "Today"}
             </p>

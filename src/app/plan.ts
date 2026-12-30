@@ -1,6 +1,6 @@
 import { computeMonth, createMonthCache } from "../engine.js";
 import type { BudgetState, IsoDate, Month, Transaction } from "../types.js";
-import { monthBreakdown } from "./derived.js";
+import { countedTransactions, monthBreakdown } from "./derived.js";
 import { RESEARCH } from "./research.js";
 import { savedSeries, wealthTrackedFrom } from "./saved.js";
 import type { Movement, WealthState } from "./state.js";
@@ -42,7 +42,7 @@ export function confidenceFor(months: number): Confidence {
 
 function firstActivityDate(budget: BudgetState, movements: Movement[]): IsoDate | null {
   let first: IsoDate | null = null;
-  for (const t of budget.transactions) if (!first || t.date < first) first = t.date;
+  for (const t of countedTransactions(budget)) if (!first || t.date < first) first = t.date;
   for (const m of movements) if (!first || m.date < first) first = m.date;
   return first;
 }
@@ -412,7 +412,7 @@ function streakOf(flags: (boolean | null)[]): number {
 
 function loggedDays(budget: BudgetState, month: Month): number {
   const days = new Set<string>();
-  for (const t of budget.transactions) if (t.date.startsWith(month)) days.add(t.date);
+  for (const t of countedTransactions(budget)) if (t.date.startsWith(month)) days.add(t.date);
   return days.size;
 }
 

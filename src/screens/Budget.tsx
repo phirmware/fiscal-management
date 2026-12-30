@@ -12,6 +12,8 @@ import { CategoryRow } from "../components/CategoryRow.js";
 import { OverspendPrompt } from "../components/OverspendPrompt.js";
 import { spendStatus } from "../components/SpendHero.js";
 import { StatTiles } from "../components/StatTiles.js";
+import { InfoButton } from "../components/Explain.js";
+import { explainLeftToSpend, explainNotYetAssigned } from "../components/explanations.js";
 import { ReallocationDialog } from "../components/ReallocationDialog.js";
 import { ReleaseDialog } from "../components/ReleaseDialog.js";
 import { Modal } from "../components/Modal.js";
@@ -64,7 +66,10 @@ export function BudgetScreen() {
       <section className="card-hero p-6 rise" style={{ "--rise-i": 0 } as React.CSSProperties}>
         <div className="relative">
           <div className="section-row">
-            <span className="section-eyebrow">Not yet assigned</span>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span className="section-eyebrow">Not yet assigned</span>
+              <InfoButton explain={() => explainNotYetAssigned(breakdown, monthLabel(month).split(" ")[0]!)} />
+            </div>
             <button type="button" className="btn-secondary btn-sm" onClick={() => setAddOpen(true)}>
               + Category
             </button>
@@ -79,8 +84,19 @@ export function BudgetScreen() {
             </h2>
           </div>
           <p className="mt-2 text-[13px]/5 text-ink-muted stat-num">
-            {formatGBP(monthSummary.income)} income · {formatGBP(monthSummary.totalBudgeted)} budgeted
-            {breakdown.movedToSavings > 0 && <> · {formatGBP(breakdown.movedToSavings)} moved to savings</>}
+            {breakdown.toBudgetSet ? (
+              <>
+                {formatGBP(breakdown.toBudget)} to budget · {formatGBP(monthSummary.totalBudgeted)} budgeted
+                {monthSummary.incomeSet && breakdown.keptForSavings > 0 && (
+                  <> · {formatGBP(breakdown.keptForSavings)} of income kept for savings</>
+                )}
+              </>
+            ) : (
+              <>
+                {formatGBP(monthSummary.income)} income · {formatGBP(monthSummary.totalBudgeted)} budgeted
+                {breakdown.movedToSavings > 0 && <> · {formatGBP(breakdown.movedToSavings)} moved to savings</>}
+              </>
+            )}
           </p>
           <StatTiles
             className="mt-5"
@@ -91,6 +107,7 @@ export function BudgetScreen() {
                 label: "Left",
                 value: `${breakdown.leftToSpend < 0 ? "−" : ""}${formatGBP(Math.abs(breakdown.leftToSpend))}`,
                 tone: spend.cssVar,
+                explain: () => explainLeftToSpend(breakdown, month, monthLabel(month).split(" ")[0]!),
               },
             ]}
           />

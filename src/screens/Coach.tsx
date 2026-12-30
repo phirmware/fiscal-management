@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { computeMonth } from "../engine.js";
 import { coachFit, coachPlan } from "../app/coach.js";
 import type { CoachRow } from "../app/coach.js";
-import { categoryRows } from "../app/derived.js";
+import { categoryRows, countedTransactions } from "../app/derived.js";
 import { useBudgetView, linkedIncome } from "../app/effectiveBudget.js";
 import { detectRecurringSpend, detectRepeatSpends } from "../app/recurringSpend.js";
 import { useAppStore } from "../app/store.js";
@@ -45,30 +45,36 @@ export function CoachScreen() {
     [effective, rows, wealth.movements, today],
   );
 
-  const targetIncome = computeMonth(effective, targetMonth).income;
+  const targetSummary = computeMonth(effective, targetMonth);
+  const targetIncome = targetSummary.income;
+  const toBudgetSet = targetSummary.toBudgetSet;
   const lastIncome = computeMonth(effective, addMonths(targetMonth, -1)).income;
   // Logged salary for the month overrides a manual figure, so setting one would change nothing.
+  // With an amount to budget set, income doesn't change what's left to assign either.
   const incomeLogged = linkedIncome(wealth.movements).has(targetMonth);
-  const incomeSuggestion = !incomeLogged && Math.abs(lastIncome - targetIncome) >= 50 && lastIncome > 0 ? lastIncome : null;
+  const incomeSuggestion =
+    !toBudgetSet && !incomeLogged && Math.abs(lastIncome - targetIncome) >= 50 && lastIncome > 0 ? lastIncome : null;
   const incomeToUse = useIncome && incomeSuggestion !== null ? incomeSuggestion : targetIncome;
 
   const actionable = plan.rows.filter((r) => r.verdict === "raise" || r.verdict === "lower");
   const chosen = actionable.filter((r) => !skipped.has(r.categoryId));
   const overrides = useMemo(() => new Map(chosen.map((r) => [r.categoryId, r.suggested])), [chosen]);
-  const moved = movedToSavings.get(targetMonth) ?? 0;
-  const before = coachFit(targetIncome, rows, new Map(), moved);
-  const after = coachFit(incomeToUse, rows, overrides, moved);
+  // Once an amount to budget is set, savings come out of what's kept back instead.
+  const moved = toBudgetSet ? 0 : (movedToSavings.get(targetMonth) ?? 0);
+  const before = coachFit(targetSummary.toBudget, rows, new Map(), moved);
+  const after = coachFit(toBudgetSet ? targetSummary.toBudget : incomeToUse, rows, overrides, moved);
 
+  const spends = useMemo(() => countedTransactions(effective), [effective]);
   const recurring = useMemo(
     () =>
-      detectRecurringSpend(effective.transactions, today).sort(
+      detectRecurringSpend(spends, today).sort(
         (a, b) => Number(b.active) - Number(a.active) || b.perYear - a.perYear,
       ),
-    [effective.transactions, today],
+    [spends, today],
   );
   const repeats = useMemo(
-    () => detectRepeatSpends(effective.transactions, recurring).slice(0, 5),
-    [effective.transactions, recurring],
+    () => detectRepeatSpends(spends, recurring).slice(0, 5),
+    [spends, recurring],
   );
   const names = new Map(effective.categories.map((c) => [c.id, c.name]));
   const recurringYear = recurring.filter((r) => r.active).reduce((s, r) => s + r.perYear, 0);
@@ -210,15 +216,19 @@ export function CoachScreen() {
 
             <div className="mt-4 rounded-2xl bg-surface-sunken/70 px-4 py-3 text-sm/5">
               <dl className="grid grid-cols-2 gap-x-4 gap-y-1 stat-num">
-                <dt className="text-ink-muted">Income</dt>
-                <dd className="text-right">{gbp0(after.income)}</dd>
+                <dt className="text-ink-muted">{toBudgetSet ? "Amount to budget" : "Income"}</dt>
+                <dd className="text-right">{gbp0(after.toBudget)}</dd>
                 <dt className="text-ink-muted">Spending budgets</dt>
                 <dd className="text-right">
                   {gbp0(after.spending)}
                   {after.spending !== before.spending && <span className="text-ink-muted"> (was {gbp0(before.spending)})</span>}
                 </dd>
-                <dt className="text-ink-muted">Moved to savings</dt>
-                <dd className="text-right">{gbp0(after.savings)}</dd>
+                {!toBudgetSet && (
+                  <>
+                    <dt className="text-ink-muted">Moved to savings</dt>
+                    <dd className="text-right">{gbp0(after.savings)}</dd>
+                  </>
+                )}
                 <dt className="font-medium text-ink">Left to assign</dt>
                 <dd className={`text-right font-semibold ${after.unassigned < 0 ? "text-status-over" : "text-status-ok"}`}>
                   {gbp0(after.unassigned)}
@@ -226,13 +236,16 @@ export function CoachScreen() {
               </dl>
               {after.unassigned < 0 && (
                 <p className="mt-2 text-[12px]/4 text-status-over text-pretty">
-                  These budgets add up to more than your income. Something has to give: free up a Want, or move less into
-                  savings.
+                  {toBudgetSet
+                    ? "These budgets add up to more than your amount to budget. Free up a Want, or raise the amount to budget on Home."
+                    : "These budgets add up to more than your income. Something has to give: free up a Want, or move less into savings."}
                 </p>
               )}
               {after.unassigned > 0 && (
                 <p className="mt-2 text-[12px]/4 text-ink-muted text-pretty">
-                  Money without a job tends to get spent. Pay yourself first: move it into a savings account.
+                  {toBudgetSet
+                    ? "Money without a job tends to get spent. Budget it, or lower your amount to budget on Home so it's kept for savings."
+                    : "Money without a job tends to get spent. Pay yourself first: move it into a savings account."}
                 </p>
               )}
             </div>
